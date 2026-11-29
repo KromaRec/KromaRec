@@ -2,6 +2,7 @@
 mod accounts;
 mod assets;
 mod auth;
+mod avatar;
 mod bootstrap;
 mod catalogue;
 mod live;
@@ -149,8 +150,52 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
         ("accounts", &Method::GET, "/") => {
             json_body(StatusCode::OK, r#"{"service":"accounts","status":"ok"}"#)
         }
+        ("econ", &Method::GET, "/api/avatar/v1/defaultunlocked") => json_body(
+            StatusCode::OK,
+            include_str!("../compat/avatar/default-avatar-items.json"),
+        ),
+        ("econ", &Method::GET, "/api/avatar/v1/defaultbaseavataritems") => json_body(
+            StatusCode::OK,
+            include_str!("../compat/avatar/default-base-avatar-items.json"),
+        ),
+        ("econ", &Method::GET, "/api/avatar/v2") => {
+            avatar::serve(app.settings.as_deref(), request, avatar::Action::Own).await
+        }
+        ("econ", &Method::POST, "/api/avatar/v2/set") => {
+            avatar::serve(app.settings.as_deref(), request, avatar::Action::Set).await
+        }
+        ("econ", &Method::GET, path)
+            if path.strip_prefix("/api/avatar/v2/").is_some_and(|id| {
+                !id.is_empty() && !id.contains('/') && !matches!(id, "gifts" | "set")
+            }) =>
+        {
+            avatar::public(app.settings.as_deref(), &path["/api/avatar/v2/".len()..]).await
+        }
+        ("econ", &Method::GET, "/api/avatar/v3/saved")
+        | ("api", &Method::GET, "/outfits/me/saved") => {
+            avatar::serve(app.settings.as_deref(), request, avatar::Action::Saved).await
+        }
+        ("api", &Method::GET, "/outfits/me") => {
+            avatar::serve(
+                app.settings.as_deref(),
+                request,
+                avatar::Action::CurrentOutfit,
+            )
+            .await
+        }
+        ("econ", &Method::POST, "/api/avatar/v3/saved/set" | "/api/avatar/v4/saved/set") => {
+            let echo = path == "/api/avatar/v3/saved/set";
+            avatar::serve(
+                app.settings.as_deref(),
+                request,
+                avatar::Action::SaveSlot { echo },
+            )
+            .await
+        }
         ("accounts", _, path) if path.starts_with("/account/") => match &app.settings {
-            Some(store) => accounts::serve(store, request, verb.clone(), app.signup).await,
+            Some(store) => {
+                accounts::serve(store, request, verb.clone(), app.signup, &app.hub).await
+            }
             None => StatusCode::SERVICE_UNAVAILABLE.into_response(),
         },
         ("rooms", _, _) => {

@@ -93,7 +93,7 @@ impl Store {
                 );
                 PRAGMA user_version=1;",
             )?,
-            1..=9 => {}
+            1..=10 => {}
             _ => return Err(rusqlite::Error::InvalidQuery),
         }
         if tx.query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))? == 1 {
@@ -130,6 +130,9 @@ impl Store {
         }
         if tx.query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))? == 8 {
             tx.execute_batch(include_str!("../migrations/009.sql"))?;
+        }
+        if tx.query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))? == 9 {
+            tx.execute_batch(include_str!("../migrations/010.sql"))?;
         }
         tx.commit()?;
         Ok(Self {

@@ -43,7 +43,7 @@ def fetch(port, host, path):
         conn.close()
 
 
-def measure(binary, directory):
+def measure(binary, directory, schema=10):
     db = directory / "test.sqlite3"
     snapshot = directory / "snapshot.sqlite3"
     with launch(binary, db, configured=True) as (port, elapsed):
@@ -63,7 +63,7 @@ def measure(binary, directory):
         with sqlite3.connect(snapshot) as restored:
             assert restored.execute("pragma integrity_check").fetchone() == ("ok",)
             assert not restored.execute("pragma foreign_key_check").fetchall()
-            assert restored.execute("pragma user_version").fetchone() == (9,)
+            assert restored.execute("pragma user_version").fetchone() == (schema,)
         print("PASS | WAL snapshot reopened, schema and integrity")
 
 
@@ -71,6 +71,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("binary", type=Path)
     cli.add_argument("--baseline", type=Path, help="0.10.3 executable")
+    cli.add_argument("--compare", type=Path, help="configured schema 9 backend for A/B timings")
     args = cli.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -82,5 +83,8 @@ if __name__ == "__main__":
                 assert not db.exists()
             print("PASS | reproduced 0.10.3 discovery 200, Orientation 503")
             (work / "old").mkdir()
-            measure(args.baseline.resolve(), work / "old")
+            measure(args.baseline.resolve(), work / "old", schema=9)
+        if args.compare:
+            (work/"compare").mkdir()
+            measure(args.compare.resolve(),work/"compare",schema=9)
         measure(args.binary.resolve(), work)

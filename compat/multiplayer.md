@@ -1,4 +1,4 @@
-# KromaRec 0.10.4 two-client deployment and acceptance
+# KromaRec 0.10.5 two-client deployment and acceptance
 
 The first observed Windows blocker is the discovery TLS certificate verifier. See [native acceptance](native-client-0.10.4.md) for the checkpoint. The encrypted synthetic probe passed separately.
 
@@ -6,7 +6,7 @@ The first observed Windows blocker is the discovery TLS certificate verifier. Se
 
 1. Use the bundled KromaRec static musl executable on Alpine x86-64 or the
    bundled glibc executable on Debian 13 or a compatible distribution.
-   Back up an existing database before upgrading. Versions 0.10.2 through 0.10.4 share schema 9.
+   Back up an existing database before upgrading. Versions 0.10.2 through 0.10.4 share schema 9. Version 0.10.5 migrates to schema 10.
 2. Run the bundled `bin/luxon-kromarec-x86_64-linux-gnu` on a compatible
    glibc host. On Alpine, build the patched transport natively with Git,
    CMake 3.21+, a sufficiently recent C++23 compiler and standard library,
@@ -140,7 +140,7 @@ the existing Orientation startup sequence, logout preserves the reservation
 and ticket. A password change requires fresh HTTP credentials and a fresh
 Photon ticket. A direct Photon transport disconnect preserves the reservation
 until RecNet logout or expiry.
-Use the Luxon extension built or bundled with **0.10.4**. It holds one
+Use the Luxon extension built or bundled with **0.10.5**. It holds one
 loopback connection per Game actor. Logout and password changes invalidate
 open SignalR sockets and notify Luxon after the database commit. Luxon
 disconnects the actor on its existing slow update. An account can reconnect
@@ -173,7 +173,7 @@ python3 tools/https_proxy_smoke.py bin/kromarec
 For a repeatable HTTP RSS measurement run `python3 tools/memory_rss.py bin/kromarec bin/kromarec-x86_64-linux-gnu`. The secure room suite prints separate and combined RSS when both Photon peers are admitted.
 
 The suite starts temporary local processes and sends real Photon operations.
-It tests transport admission and event relay. See [verification](../docs/verification-0.10.4.md)
+It tests transport admission and event relay. See [verification](../docs/verification-0.10.5.md)
 for its coverage and the outstanding gameplay and Photon Voice checks.
 
 

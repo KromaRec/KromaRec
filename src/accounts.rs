@@ -1,4 +1,4 @@
-use crate::{json_body, not_found, settings::Store};
+use crate::{json_body, not_found, notify::Hub, settings::Store};
 use axum::{
     body::{Body, HttpBody, to_bytes},
     http::{Method, Request, StatusCode, header},
@@ -7,7 +7,7 @@ use axum::{
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 pub const COLUMNS: &str = "id,username,platforms,created_at,identity_flags,personal_pronouns";
 
@@ -89,12 +89,43 @@ fn public_by_id(db: &Connection, id: i64) -> rusqlite::Result<Value> {
     Ok(dto(id, format!("Player{id}"), 0, created))
 }
 
+async fn bulk_body(request: Request<Body>) -> Result<Vec<(String, String)>, StatusCode> {
+    let mime = request
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if is_urlencoded(mime) {
+        return form_pairs(request).await;
+    }
+    let boundary = multer::parse_boundary(mime).map_err(|_| StatusCode::UNSUPPORTED_MEDIA_TYPE)?;
+    let bytes = tokio::time::timeout(Duration::from_secs(10), to_bytes(request.into_body(), 8192))
+        .await
+        .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
+        .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
+    let mut parts = multer::Multipart::new(Body::from(bytes).into_data_stream(), boundary);
+    let mut result = Vec::new();
+    while let Some(part) = parts
+        .next_field()
+        .await
+        .map_err(|_| StatusCode::BAD_REQUEST)?
+    {
+        if part.name() == Some("id") && part.file_name().is_none() {
+            result.push((
+                "id".to_owned(),
+                part.text().await.map_err(|_| StatusCode::BAD_REQUEST)?,
+            ));
+        }
+    }
+    Ok(result)
+}
+
 async fn bulk(store: &Store, request: Request<Body>, method: Method) -> Response {
     let mut fields: Vec<_> = form_urlencoded::parse(request.uri().query().unwrap_or("").as_bytes())
         .into_owned()
         .collect();
     if method == Method::POST && request.body().size_hint().exact() != Some(0) {
-        match form_pairs(request).await {
+        match bulk_body(request).await {
             Ok(body) => fields.extend(body),
             Err(status) => return status.into_response(),
         }
@@ -126,13 +157,60 @@ async fn bulk(store: &Store, request: Request<Body>, method: Method) -> Response
     }
 }
 
+fn private_profile(mut value: Value) -> Value {
+    value["email"] = json!("");
+    value["birthday"] = json!("1904-01-01T00:00:00.000Z");
+    value["availableUsernameChanges"] = json!(3);
+    value["isDeleted"] = json!(false);
+    value
+}
+
+async fn search(store: &Store, uri: &axum::http::Uri) -> Response {
+    let mut name = None;
+    let mut take = None;
+    for (key, value) in form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes()) {
+        match key.as_ref() {
+            "name" if name.is_none() => {
+                name = Some(value.trim().to_owned());
+            }
+            "take" if take.is_none() => {
+                take = value.parse::<i64>().ok();
+            }
+            _ => {}
+        }
+    }
+    let Some(name) = name.filter(|s| !s.is_empty()) else {
+        return json_body(StatusCode::OK, "[]");
+    };
+    let mut pattern = String::with_capacity(name.len() + 1);
+    for c in name.chars() {
+        if matches!(c, '%' | '_' | '!') {
+            pattern.push('!');
+        }
+        pattern.push(c);
+    }
+    pattern.push('%');
+    let limit = take.unwrap_or(20).clamp(1, 20);
+    match store.with_db(move |db| {
+        db.prepare_cached(&format!("SELECT {COLUMNS} FROM local_account WHERE username LIKE ?1 ESCAPE '!' ORDER BY username LIMIT ?2"))?
+            .query_map(params![pattern,limit],profile)?.collect::<rusqlite::Result<Vec<_>>>()
+    }).await {
+        Ok(accounts) => json_body(StatusCode::OK,json!(accounts).to_string()),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response()
+    }
+}
+
 pub async fn serve(
     store: &Store,
     request: Request<Body>,
     method: Method,
     signup: bool,
+    hub: &Arc<Hub>,
 ) -> Response {
     let path = request.uri().path();
+    if method == Method::GET && path == "/account/search" {
+        return search(store, request.uri()).await;
+    }
     if path == "/account/bulk" && matches!(method, Method::GET | Method::POST) {
         return bulk(store, request, method).await;
     }
@@ -158,14 +236,16 @@ pub async fn serve(
     }
     let edit = match (&method, path) {
         (&Method::PUT, "/account/me/bio") => Some(("bio", "bio")),
-        (&Method::POST, "/account/me/identityflags") => Some(("identity_flags", "identityFlags")),
+        (&Method::POST | &Method::PUT, "/account/me/identityflags") => {
+            Some(("identity_flags", "identityFlags"))
+        }
         (&Method::PUT, "/account/me/personalpronouns") => {
             Some(("personal_pronouns", "pronounFlags"))
         }
         _ => None,
     };
     if let Some((column, field)) = edit {
-        let Some(id) = store.authenticate(request.headers()).await else {
+        let Some(identity) = store.access_identity(request.headers()) else {
             return StatusCode::UNAUTHORIZED.into_response();
         };
         let Ok(mut fields) = form(request).await else {
@@ -185,17 +265,28 @@ pub async fn serve(
             };
             rusqlite::types::Value::Integer(value)
         };
-        return match store
+        let hub = Arc::clone(hub);
+        return store
             .with_db(move |db| {
-                db.prepare_cached(&format!("UPDATE local_account SET {column}=?1 WHERE id=?2"))?
-                    .execute(params![value, id])
+                if !identity.is_current(db)? {
+                    return Ok(StatusCode::UNAUTHORIZED.into_response());
+                }
+                let id = identity.id;
+                let account = db
+                    .prepare_cached(&format!(
+                        "UPDATE local_account SET {column}=?1 WHERE id=?2 RETURNING {COLUMNS}"
+                    ))?
+                    .query_row(params![value, id], profile)
+                    .optional()?;
+                let Some(public) = account else {
+                    return Ok(StatusCode::NOT_FOUND.into_response());
+                };
+                hub.send(id, "SelfAccountUpdate", private_profile(public.clone()));
+                hub.broadcast_profile(public);
+                Ok(json_body(StatusCode::OK, r#"{"success":true}"#))
             })
             .await
-        {
-            Ok(1) => json_body(StatusCode::OK, r#"{"success":true}"#),
-            Ok(_) => StatusCode::NOT_FOUND.into_response(),
-            Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-        };
+            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
     }
     if method == Method::GET
         && let Some(raw) = path
@@ -263,13 +354,12 @@ pub async fn serve(
         })
         .await;
     match found {
-        Ok((status, mut value)) => {
-            if private {
-                value["email"] = json!("");
-                value["birthday"] = json!("1904-01-01T00:00:00.000Z");
-                value["availableUsernameChanges"] = json!(3);
-                value["isDeleted"] = json!(false);
-            }
+        Ok((status, value)) => {
+            let value = if private {
+                private_profile(value)
+            } else {
+                value
+            };
             json_body(status, value.to_string())
         }
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),

@@ -1,5 +1,5 @@
 export KROMAREC_BIND='127.0.0.1:8080'
-export KROMAREC_DOMAIN='rec.example.net'
+export KROMAREC_DOMAIN='rec.example.test'
 export KROMAREC_ASSETS='/usr/local/share/kromarec/assets'
 export KROMAREC_DB='/var/lib/kromarec/kromarec.sqlite3'
 export KROMAREC_MAX_CONNECTIONS='128'

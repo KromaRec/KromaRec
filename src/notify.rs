@@ -42,6 +42,18 @@ impl Hub {
         }
     }
 
+    pub(crate) fn broadcast_profile(&self, profile: Value) {
+        let players = self.players.lock().expect("hub lock");
+        if players.is_empty() {
+            return;
+        }
+        let payload = json!({"Id":"AccountUpdate","Msg":profile}).to_string();
+        let message = invocation("Notification", json!([payload]));
+        for channel in players.values() {
+            let _ = channel.send(message.clone());
+        }
+    }
+
     fn subscribe(&self, player: i64) -> Subscription<'_> {
         let mut players = self.players.lock().expect("hub lock");
         let receiver = players

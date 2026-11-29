@@ -1,6 +1,6 @@
-# Install KromaRec 0.10.4 on x86-64 Linux
+# Install KromaRec 0.10.5 on x86-64 Linux
 
-Extract the ZIP into a fresh staging directory and run `sha256sum -c SHA256SUMS` inside the extracted package. Use `bin/kromarec` on Alpine and `bin/kromarec-x86_64-linux-gnu` on compatible glibc systems. The compiled Rust backend includes the routing changes. SQLite uses schema 9.
+Extract the ZIP into a fresh staging directory and run `sha256sum -c SHA256SUMS` inside the extracted package. Use `bin/kromarec` on Alpine and `bin/kromarec-x86_64-linux-gnu` on compatible glibc systems. The compiled Rust backend includes the routing changes. SQLite uses schema 10. Take the verified pre-upgrade backup described in UPGRADE.md before starting with an existing database.
 
 For a fresh manual installation as the existing server user on Alpine:
 

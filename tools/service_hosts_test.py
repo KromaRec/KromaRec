@@ -128,6 +128,13 @@ def test(binary, caddy, baseline):
                         assert b[0] == status, (host, b[0], status)
                     result = f"{method} {path} → {b[0]}"
                 rows.append([label, host, dns, r[0], r[1], r[2].decode(), result])
+            for svc, path, code in (("accounts","/account/search?name=Player",200),
+                                    ("econ","/api/avatar/v1/defaultunlocked",200),
+                                    ("econ","/api/avatar/v3/saved",401),
+                                    ("api","/outfits/me",401)):
+                host = svc + ".rec.test"
+                assert https(host, "GET", path) == direct(host, "GET", path)
+                assert direct(host, "GET", path)[0] == code
             with socket.create_connection(("127.0.0.1",gate),timeout=2):
                 pass
         if not baseline:

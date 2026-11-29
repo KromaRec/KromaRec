@@ -2,6 +2,7 @@
 """Verify the shipped Caddy host routing and SignalR upgrade using a test CA."""
 import argparse
 from contextlib import contextmanager
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -41,7 +42,7 @@ def running(command, env, log_path):
                     process.wait()
 
 
-def run(binary, caddy):
+def run(binary, caddy, patch_root=None):
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         backend_port, proxy_port = listen_port(), listen_port()
@@ -51,6 +52,7 @@ def run(binary, caddy):
             **os.environ, "KROMAREC_BIND": f"127.0.0.1:{backend_port}",
             "KROMAREC_DOMAIN": "rec.test", "KROMAREC_ASSETS": str(ROOT / "assets"),
             "KROMAREC_DB": str(work / "rec.sqlite3"), "KROMAREC_JWT_SECRET": SECRET,
+            "KROMAREC_PHOTON_REALTIME_APP_ID":"7a6eafd9-8a49-47bd-98da-c743525a3e72",
             "KROMAREC_PASSWORD_SIGNUP": "true", "XDG_DATA_HOME": str(work / "data"),
             "XDG_CONFIG_HOME": str(work / "config"), "no_proxy": "*",
         }
@@ -100,6 +102,14 @@ def run(binary, caddy):
                         raise AssertionError(reason)
             verify("https://ns.rec.test", "https://match.rec.test", str(ca))
 
+            if patch_root:
+                spec = importlib.util.spec_from_file_location("client_preflight", patch_root / "tools/https_preflight.py")
+                client = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(client)
+                client.verify("https://ns.rec.test", "https://match.rec.test", str(ca))
+                subprocess.run(["dotnet","run","--project","tests/ProtocolChecks.csproj","-c","Release",
+                                "--","--disposable-loopback-port",str(backend_port)], cwd=patch_root, check=True, timeout=120)
+
             context = ssl.create_default_context(cafile=str(ca))
             opener = build_opener(HTTPSHandler(context=context))
             form = urlencode({"grant_type": "create_account", "password": "proxy-smoke-test-password"})
@@ -122,5 +132,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--caddy", default="caddy")
+    parser.add_argument("--patch-root", type=Path, help="optional trusted KromaRec-Patch 0.3.2 checkout and .NET 6 SDK")
     arguments = parser.parse_args()
-    run(arguments.binary.resolve(), arguments.caddy)
+    run(arguments.binary.resolve(), arguments.caddy, arguments.patch_root)

@@ -56,6 +56,16 @@ def check_sample(service, method, path, status, body):
         ("match","GET","/player/connection-info"), ("ai","GET","/gameai/user/access")
     }:
         assert (status, body) == (401, b"") or (service == "ai" and status == 401)
+    elif service == "accounts" and path == "/account/search":
+        assert status == 200 and json.loads(body) == []
+    elif service == "econ" and path in ("/api/avatar/v1/defaultunlocked","/api/avatar/v1/defaultbaseavataritems"):
+        assert status == 200 and len(json.loads(body)) > 0
+    elif service == "econ" and path == "/api/avatar/v2/:id":
+        assert status == 200 and json.loads(body)["OutfitSelections"]
+    elif ((service == "econ" and path in ("/api/avatar/v2","/api/avatar/v2/set","/api/avatar/v3/saved","/api/avatar/v3/saved/set","/api/avatar/v4/saved/set"))
+          or (service == "api" and method == "GET" and path in ("/outfits/me","/outfits/me/saved"))
+          or (service == "accounts" and path == "/account/me/identityflags")):
+        assert (status,body) == (401,b"")
     elif (service, method, path) == ("auth","POST","/connect/token"):
         assert (status, body) == (415, b"")
     elif service == "accounts" and path == "/account/bulk" and method in ("GET","POST"):
@@ -136,10 +146,10 @@ def main():
     rows = list(inspect(args.binary.resolve(), args.reference))
     args.output.mkdir(parents=True, exist_ok=True)
     base = args.output
-    (base / "routes-0.10.4.json").write_text(json.dumps({"reference":PIN,"routes":rows},indent=2)+"\n")
-    with (base / "routes-0.10.4.md").open("w") as doc:
-        print("# KromaRec 0.10.4 reference inventory\n", file=doc)
-        print("One row per pinned source registration, including repeated mounts. Implementation is the maintained code inventory. HTTP is one anonymous, empty-body local request on a fresh schema 9 database. A received HTTP response completes the transport probe. Contract PASS covers the specific asserted cases only. Other suites exercise additional routes without individual contract attribution here. Native acceptance is unverified throughout. Source lines, probe inputs, MIME types and exact error bodies are in the adjacent JSON.\n",file=doc)
+    (base / "routes-0.10.5.json").write_text(json.dumps({"reference":PIN,"routes":rows},indent=2)+"\n")
+    with (base / "routes-0.10.5.md").open("w") as doc:
+        print("# KromaRec 0.10.5 reference inventory\n", file=doc)
+        print("One row per pinned source registration, including repeated mounts. Implementation is the maintained code inventory. HTTP is one anonymous, empty-body local request on a fresh schema 10 database. A received HTTP response completes the transport probe. Contract PASS covers the specific asserted cases only. Other suites exercise additional routes without individual contract attribution here. Native acceptance is unverified throughout. Source lines, probe inputs, MIME types and exact error bodies are in the adjacent JSON.\n",file=doc)
         print("| Service | Method and template | Implementation | HTTP | Contract test |\n|---|---|---|---:|---|",file=doc)
         for r in rows:
             path=r["path"].replace("|",r"\|")

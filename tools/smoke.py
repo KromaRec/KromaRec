@@ -37,7 +37,7 @@ def rss(pid):
         return int(next(line.split()[1] for line in stats if line.startswith("Rss:")))
 
 
-def smoke(binary, work, schema=9, observe=None):
+def smoke(binary, work, schema=10, observe=None):
     from release_checks import startup, routes
     startup(binary)
     assets = work / "assets"
@@ -140,6 +140,8 @@ def smoke(binary, work, schema=9, observe=None):
         third = json.loads(grant(grant_type="create_account", password=password)[2])
         b = "Bearer " + second["access_token"]
         c = "Bearer " + third["access_token"]
+        from release_checks import wardrobe
+        wardrobe(request, a, b, account)
         for verb, route, form in (
             ("PUT", "bio", {"bio": "A persistent bio"}),
             ("POST", "identityflags", {"identityFlags": "2"}),
@@ -283,7 +285,7 @@ def smoke(binary, work, schema=9, observe=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary", type=Path)
-    parser.add_argument("--schema", type=int, default=9)
+    parser.add_argument("--schema", type=int, default=10)
     args = parser.parse_args()
     binary = args.binary.resolve()
     with tempfile.TemporaryDirectory() as directory:

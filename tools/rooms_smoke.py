@@ -90,7 +90,7 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
                 env["KROMAREC_PHOTON_GATE_ADDR"] = f"127.0.0.1:{gate.getsockname()[1]}"
             env["KROMAREC_PHOTON_GATE_KEY"] = secrets.token_hex(32)
 
-        def request(service, path, method="GET", token=None, fields=None, expected=200):
+        def request(service, path, method="GET", token=None, fields=None, expected=200, json_body=None):
             headers = {"Host": f"{service}.rec.test"}
             if token:
                 headers["Authorization"] = f"Bearer {token}"
@@ -98,6 +98,9 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
             if fields is not None:
                 headers["Content-Type"] = "application/x-www-form-urlencoded"
                 body = urlencode(fields)
+            if json_body is not None:
+                headers["Content-Type"] = "application/json"
+                body = json.dumps(json_body)
             conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
             try:
                 conn.request(method, path, body, headers)
@@ -201,10 +204,13 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
                 assert any(row["Key"] == "Migrated" and row["Value"] == "yes"
                            for row in request("playersettings", "/playersettings", token=restored))
             a_id, a = account()
+            outfit = {"Slot": 0, "FaceFeatures": '{"ver":1}'}
+            request("econ","/api/avatar/v3/saved/set","POST",a,json_body=outfit)
+            request("econ","/api/avatar/v2/set","POST",a,json_body={"FaceFeatures":outfit["FaceFeatures"]})
             b_id, b = account()
             c_id, c = account()
             with sqlite3.connect(db_path) as db:
-                assert db.execute("PRAGMA user_version").fetchone() == (9,)
+                assert db.execute("PRAGMA user_version").fetchone() == (10,)
                 assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
                 assert db.execute("PRAGMA foreign_key_check").fetchall() == []
             request("api", "/api/config/v2?access_token=redact-query")
@@ -513,6 +519,18 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
             try:
                 hub.send({"type":6})
                 assert hub.receive() == {"type":6}
+                owner = HubSocket(port, a, "profile-owner")
+                try:
+                    request("accounts","/account/me/identityflags","PUT",a,{"identityFlags": "7"})
+                    private_update = json.loads(owner.receive()["arguments"][0])
+                    assert private_update["Id"] == "SelfAccountUpdate"
+                    assert private_update["Msg"]["identityFlags"] == 7 and "email" in private_update["Msg"]
+                    owner_public = json.loads(owner.receive()["arguments"][0])
+                    other_public = json.loads(hub.receive()["arguments"][0])
+                    assert owner_public == other_public and other_public["Id"] == "AccountUpdate"
+                    assert other_public["Msg"]["accountId"] == a_id and "email" not in other_public["Msg"]
+                finally:
+                    owner.close()
                 ws_rss = rss(process.pid)
                 assert request("rooms", path + "/description", "PUT", a, {"description":"live edit"})["Success"]
                 update = json.loads(hub.receive()["arguments"][0])
@@ -664,6 +682,8 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
             stop(process)
         process = start(binary)
         try:
+            assert request("econ","/api/avatar/v3/saved",token=a) == [outfit]
+            assert request("econ",f"/api/avatar/v2/{a_id}") == {"FaceFeatures":outfit["FaceFeatures"]}
             persisted = request("rooms", f"/rooms/{studio['RoomId']}", token=b)
             assert persisted["CreatorAccountId"] == b_id and persisted["Name"] == "PersistentRoom"
             assert request("rooms", "/dormroom/me", token=a) == dorm_a

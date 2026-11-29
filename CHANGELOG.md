@@ -1,3 +1,11 @@
+# KromaRec 0.10.5
+
+- Persist each local account’s worn avatar and saved outfit slots. Serve the separate public render view and both pinned default inventory catalogs from the econ origin. The API and econ wardrobe reads share the same SQLite rows.
+- Add public account-prefix search and PUT profile identity flags. Preserve legacy POST clients. Publish owner-only and public profile notifications after a successful mutation. Bulk account lookup now accepts multipart form IDs as well as URL-encoded and query IDs.
+- Migration 010 preserves schema 9 accounts and rooms. Rollback requires the matching pre-upgrade backup.
+- Align the OpenRC default DNS suffix with the Caddy example. Add a disposable HTTPS and managed-protocol test against the distributed KromaRec-Patch 0.3.2 tools.
+- See [verification](docs/verification-0.10.5.md) for measured resource costs, the full route inventory and native acceptance status.
+
 # KromaRec 0.10.4
 
 - Refuse an explicit SQLite database path without the JWT signing secret. The startup banner identifies persistent or stateless mode. The binary supports `--version`.

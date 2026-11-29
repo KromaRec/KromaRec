@@ -2,9 +2,9 @@ service	method	path	source	line	status	note
 accounts	PUT	/account/me/profileimage	apps/accounts/src/accounts.app.ts	1152	not yet implemented	
 accounts	PUT	/account/me/bannerimage	apps/accounts/src/accounts.app.ts	1124	not yet implemented	
 accounts	PUT	/account/me/emoji	apps/accounts/src/accounts.app.ts	1079	not yet implemented	
-accounts	PUT	/account/me/bio	apps/accounts/src/accounts.app.ts	1040	implemented but awaiting client verification	Covered by local HTTP smoke tests; real-time notifications pending
-accounts	PUT	/account/me/personalpronouns	apps/accounts/src/accounts.app.ts	1012	implemented but awaiting client verification	Covered by local HTTP smoke tests; real-time notifications pending
-accounts	PUT	/account/me/identityflags	apps/accounts/src/accounts.app.ts	979	not yet implemented	
+accounts	PUT	/account/me/bio	apps/accounts/src/accounts.app.ts	1040	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage. Public and owner SignalR projections after commit.
+accounts	PUT	/account/me/personalpronouns	apps/accounts/src/accounts.app.ts	1012	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage. Public and owner SignalR projections after commit.
+accounts	PUT	/account/me/identityflags	apps/accounts/src/accounts.app.ts	979	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage. Public and owner SignalR projections after commit.
 accounts	POST	/account/me/phone	apps/accounts/src/accounts.app.ts	953	not yet implemented	
 accounts	POST	/account/me/email/confirm	apps/accounts/src/accounts.app.ts	874	not yet implemented	
 accounts	GET	/account/me/email/pending	apps/accounts/src/accounts.app.ts	847	not yet implemented	
@@ -16,10 +16,10 @@ accounts	GET	/parentalcontrol/me	apps/accounts/src/accounts.app.ts	605	not yet i
 accounts	POST	/account/create	apps/accounts/src/accounts.app.ts	576	implemented but awaiting client verification	Requires explicit signup opt-in
 accounts	GET	/account/:id	apps/accounts/src/accounts.app.ts	545	implemented but awaiting client verification	
 accounts	GET	/account/:id/bio	apps/accounts/src/accounts.app.ts	517	implemented but awaiting client verification	Covered by local HTTP smoke tests; real-time notifications pending
-accounts	POST	/account/bulk	apps/accounts/src/accounts.app.ts	515	partially implemented	0.10.4 ordered public DTOs, strict signed integer IDs and 100-ID limit. POST accepts URL-encoded fields.
+accounts	POST	/account/bulk	apps/accounts/src/accounts.app.ts	515	partially implemented	0.10.5 includes repeated multipart form-data IDs. Strict integers and the existing 100-ID limit remain.
 accounts	GET	/account/bulk	apps/accounts/src/accounts.app.ts	510	partially implemented	0.10.4 ordered public DTOs, strict signed integer IDs and 100-ID limit. POST accepts URL-encoded fields.
 accounts	GET	/account/username/:name	apps/accounts/src/accounts.app.ts	479	implemented but awaiting client verification	
-accounts	GET	/account/search	apps/accounts/src/accounts.app.ts	439	not yet implemented	
+accounts	GET	/account/search	apps/accounts/src/accounts.app.ts	439	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage.
 accounts	GET	/account/me	apps/accounts/src/accounts.app.ts	411	implemented but awaiting client verification	
 accounts	GET	/emojiConfig/whitelistedEmojis	apps/accounts/src/accounts.app.ts	396	implemented but awaiting client verification	
 accounts	GET	/	apps/accounts/src/accounts.app.ts	382	implemented but awaiting client verification	
@@ -80,10 +80,10 @@ api	POST	/api/inventions/v2/batch	apps/api/src/routes/avatar.ts	1446	not yet imp
 api	GET	/api/inventions/v2/batch	apps/api/src/routes/avatar.ts	1424	not yet implemented	
 api	GET	/api/inventions/v1/tagfilters	apps/api/src/routes/avatar.ts	1405	not yet implemented	
 api	GET	/api/inventions/v1	apps/api/src/routes/avatar.ts	1382	not yet implemented	
-api	GET	/outfits/me/saved	apps/api/src/routes/avatar.ts	1351	not yet implemented	
+api	GET	/outfits/me/saved	apps/api/src/routes/avatar.ts	1351	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage.
 api	POST	/outfits/bulk	apps/api/src/routes/avatar.ts	1284	not yet implemented	
 api	PUT	/outfits/me	apps/api/src/routes/avatar.ts	1210	not yet implemented	
-api	GET	/outfits/me	apps/api/src/routes/avatar.ts	1167	not yet implemented	
+api	GET	/outfits/me	apps/api/src/routes/avatar.ts	1167	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage.
 api	POST	/api/customAvatarItems/GetCustomAvatarItemCurrentSavesForLegacyAvatarItems	apps/api/src/routes/avatar.ts	1146	not yet implemented	
 api	GET	/api/customAvatarItems/v2/fromCreator/:accountId{[0-9]+}	apps/api/src/routes/avatar.ts	1121	not yet implemented	
 api	POST	/api/customAvatarItems/v1/bulk	apps/api/src/routes/avatar.ts	1057	not yet implemented	
@@ -419,12 +419,12 @@ econ	GET	/api/roomconsumables/v1/roomConsumable/room/:roomId	apps/econ/src/econ.
 econ	PUT	/api/equipment/v1/update	apps/econ/src/econ.app.ts	3846	not yet implemented	
 econ	POST	/api/equipment/v1/update	apps/econ/src/econ.app.ts	3846	not yet implemented	
 econ	GET	/api/equipment/v2/getUnlocked	apps/econ/src/econ.app.ts	3827	not yet implemented	
-econ	GET	/api/avatar/v2/:id	apps/econ/src/econ.app.ts	3794	not yet implemented	
+econ	GET	/api/avatar/v2/:id	apps/econ/src/econ.app.ts	3794	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage.
 econ	POST	/api/avatar/v2/gifts/consume	apps/econ/src/econ.app.ts	3748	not yet implemented	
 econ	GET	/api/avatar/v2/gifts	apps/econ/src/econ.app.ts	3713	not yet implemented	
-econ	POST	/api/avatar/v4/saved/set	apps/econ/src/econ.app.ts	3684	not yet implemented	
-econ	POST	/api/avatar/v3/saved/set	apps/econ/src/econ.app.ts	3654	not yet implemented	
-econ	GET	/api/avatar/v3/saved	apps/econ/src/econ.app.ts	3622	not yet implemented	
+econ	POST	/api/avatar/v4/saved/set	apps/econ/src/econ.app.ts	3684	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage. JSON limited to 64 KiB. Wardrobes allow 32 distinct slots per account.
+econ	POST	/api/avatar/v3/saved/set	apps/econ/src/econ.app.ts	3654	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage. JSON limited to 64 KiB. Wardrobes allow 32 distinct slots per account.
+econ	GET	/api/avatar/v3/saved	apps/econ/src/econ.app.ts	3622	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage.
 econ	POST	/api/itemWishlists/v1/isonwishlist/bulk	apps/econ/src/econ.app.ts	3578	not yet implemented	
 econ	POST	/api/itemWishlists/v1/wishlist/remove	apps/econ/src/econ.app.ts	3546	not yet implemented	
 econ	POST	/api/itemWishlists/v1/wishlist/add	apps/econ/src/econ.app.ts	3509	not yet implemented	
@@ -434,8 +434,8 @@ econ	POST	/api/checklist/v1/complete	apps/econ/src/econ.app.ts	3392	not yet impl
 econ	POST	/api/checklist/v2/complete	apps/econ/src/econ.app.ts	3392	not yet implemented	
 econ	GET	/api/checklist/v1/current	apps/econ/src/econ.app.ts	3363	not yet implemented	
 econ	GET	/api/checklist/v2/current	apps/econ/src/econ.app.ts	3363	not yet implemented	
-econ	POST	/api/avatar/v2/set	apps/econ/src/econ.app.ts	3332	not yet implemented	
-econ	GET	/api/avatar/v2	apps/econ/src/econ.app.ts	3307	not yet implemented	
+econ	POST	/api/avatar/v2/set	apps/econ/src/econ.app.ts	3332	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage. JSON limited to 64 KiB. Wardrobes allow 32 distinct slots per account.
+econ	GET	/api/avatar/v2	apps/econ/src/econ.app.ts	3307	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage.
 econ	POST	/api/objectives/v1/updateobjective	apps/econ/src/econ.app.ts	3279	not yet implemented	
 econ	GET	/api/objectives/v1/cleargroup	apps/econ/src/econ.app.ts	3261	not yet implemented	
 econ	POST	/api/objectives/v1/cleargroup	apps/econ/src/econ.app.ts	3261	not yet implemented	
@@ -444,8 +444,8 @@ econ	GET	/econ/customAvatarItems/v1/owned	apps/econ/src/econ.app.ts	3208	not yet
 econ	POST	/circuitsRoomRewards/grantRoomBadge	apps/econ/src/econ.app.ts	3131	not yet implemented	
 econ	GET	/econ/customAvatarItems/v1/ownedby/:accountId{[0-9]+}	apps/econ/src/econ.app.ts	3110	not yet implemented	
 econ	GET	/api/avatar/v4/items	apps/econ/src/econ.app.ts	3085	not yet implemented	
-econ	GET	/api/avatar/v1/defaultbaseavataritems	apps/econ/src/econ.app.ts	3076	not yet implemented	
-econ	GET	/api/avatar/v1/defaultunlocked	apps/econ/src/econ.app.ts	3068	not yet implemented	
+econ	GET	/api/avatar/v1/defaultbaseavataritems	apps/econ/src/econ.app.ts	3076	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage.
+econ	GET	/api/avatar/v1/defaultunlocked	apps/econ/src/econ.app.ts	3068	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage.
 econ	POST	/api/avatar/v1/lockeditems/bulk	apps/econ/src/econ.app.ts	3021	not yet implemented	
 econ	GET	/openapi.json	apps/econ/src/econ.app.ts	7906	not yet implemented	
 img	GET	/	apps/img/src/img.app.ts	342	implemented but awaiting client verification	
