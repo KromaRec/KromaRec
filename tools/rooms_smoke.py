@@ -174,6 +174,8 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
                 finally:
                     for sock in udp: sock.close()
                 config = (ROOT / "packaging/luxon.config.example.yml").read_text()
+                if load_players == 50:
+                    config = config.replace("MaxConnections: 32","MaxConnections: 96")
                 config = re.sub(r"505[568]",lambda m:str(ports[{"5058":0,"5055":1,"5056":2}[m[0]]]),config)
                 (Path(directory) / "config.yml").write_text(config)
                 log = (Path(directory) / "luxon.log").open("w+")
@@ -210,7 +212,7 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
             b_id, b = account()
             c_id, c = account()
             with sqlite3.connect(db_path) as db:
-                assert db.execute("PRAGMA user_version").fetchone() == (10,)
+                assert db.execute("PRAGMA user_version").fetchone() == (11,)
                 assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
                 assert db.execute("PRAGMA foreign_key_check").fetchall() == []
             request("api", "/api/config/v2?access_token=redact-query")
@@ -700,6 +702,6 @@ if __name__ == "__main__":
     parser.add_argument("--baseline-schema", type=int, default=7)
     parser.add_argument("--luxon-port", type=int)
     parser.add_argument("--secure-luxon", type=Path)
-    parser.add_argument("--load-players", type=int, choices=(10,20), default=10, help="actor count with --secure-luxon")
+    parser.add_argument("--load-players", type=int, choices=(10,20,50), default=10, help="actor count with --secure-luxon")
     args = parser.parse_args()
     run(args.binary.resolve(), args.baseline.resolve() if args.baseline else None, args.baseline_schema, args.luxon_port, args.secure_luxon.resolve() if args.secure_luxon else None, args.load_players)

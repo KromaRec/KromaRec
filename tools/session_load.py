@@ -1,4 +1,4 @@
-"""Exercise scene admission and event fan-out with ten or twenty local actors."""
+"""Exercise scene admission and event fan-out with ten, twenty or fifty local actors."""
 import time
 from contextlib import ExitStack
 
@@ -9,7 +9,7 @@ from smoke import rss
 
 def run_load(account, request, port, backend_pid, luxon_pid, players=10):
     # The shipped RecCenter has 12 slots. Park supports 20 without a seed change.
-    room_id = {10: 2, 20: 25}[players]
+    room_id = {10: 2, 20: 25, 50: 25}[players]
     users = [account() for _ in range(players)]
 
     def join(player, token, path):
@@ -33,30 +33,39 @@ def run_load(account, request, port, backend_pid, luxon_pid, players=10):
             peer.close()
 
     with ExitStack() as sockets:
-        peers, actors, instances = [], set(), set()
+        groups = {}
         for player, token in users:
             room, peer, actor = join(player, token, f"/matchmake/room/{room_id}")
             sockets.callback(peer.close)
-            instances.add((room["roomInstanceId"], room["photonRoomId"]))
-            actors.add(actor)
-            peers.append((peer, actor))
-        assert len(instances) == 1 and len(actors) == players
+            instance = room["roomInstanceId"], room["photonRoomId"]
+            groups.setdefault(instance, []).append((peer,actor))
+        assert len(groups) == (3 if players == 50 else 1)
+        for group in groups.values():
+            assert len({actor for _, actor in group}) == len(group)
+        if players == 50:
+            assert sorted(map(len,groups.values())) == [10,20,20]
         pids = (backend_pid, luxon_pid)
         start = time.monotonic()
         before = [cpu_seconds(pid) for pid in pids]
         for cycle in range(10):
-            for index, (sender, actor) in enumerate(peers):
-                payload = bytes([cycle, index])
-                sender.send_operation(253, {244: 45, 245: payload})
-                for receiver, _ in peers:
-                    if receiver is not sender:
-                        event = receiver.event(45)
-                        assert event[254] == actor and event[245] == payload
+            for peers in groups.values():
+                for index, (sender, actor) in enumerate(peers):
+                    payload = bytes([cycle, index])
+                    sender.send_operation(253, {244: 45, 245: payload})
+                    for receiver, _ in peers:
+                        if receiver is not sender:
+                            event = receiver.event(45)
+                            assert event[254] == actor and event[245] == payload
             time.sleep(1)
         elapsed = time.monotonic() - start
         cpu = [cpu_seconds(pid) - base for pid, base in zip(pids, before)]
-        deliveries = 10 * players * (players - 1)
+        deliveries = 10 * sum(len(g)*(len(g)-1) for g in groups.values())
         print(f"PASS | Orientation and dorm wire admission; {players} actors in room {room_id}, {deliveries} deliveries in {elapsed:.3f}s"
               f" | RSS KiB {rss(backend_pid)}/{rss(luxon_pid)} | CPU seconds {cpu[0]:.3f}/{cpu[1]:.3f}")
-        for peer, _ in peers:
-            peer.operation(254, {})
+        print("Instance sizes", sorted(map(len,groups.values())))
+        for pid in pids:
+            with open(f"/proc/{pid}/status") as status:
+                print(next(line.strip() for line in status if line.startswith("VmHWM:")))
+        for group in groups.values():
+            for peer, _ in group:
+                peer.operation(254, {})

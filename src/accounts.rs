@@ -9,7 +9,8 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 use std::{sync::Arc, time::Duration};
 
-pub const COLUMNS: &str = "id,username,platforms,created_at,identity_flags,personal_pronouns";
+pub const COLUMNS: &str =
+    "id,username,platforms,created_at,identity_flags,personal_pronouns,profile_image,banner_image";
 
 pub fn profile(row: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
     let mut value = dto(
@@ -20,6 +21,8 @@ pub fn profile(row: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
     );
     value["identityFlags"] = json!(row.get::<_, i64>(4)?);
     value["personalPronouns"] = json!(row.get::<_, i64>(5)?);
+    value["profileImage"] = Value::String(row.get(6)?);
+    value["bannerImage"] = Value::String(row.get(7)?);
     Ok(value)
 }
 
@@ -40,7 +43,7 @@ pub fn create(db: &Connection, platforms: i64, hash: Option<String>) -> rusqlite
     db.query_row(
         "INSERT INTO local_account(id,username,platforms,created_at,password_hash)
          SELECT COALESCE(MAX(id),1)+1,?1,?2,strftime('%Y-%m-%dT%H:%M:%fZ','now'),?3 FROM local_account
-         RETURNING id,username,platforms,created_at,identity_flags,personal_pronouns",
+         RETURNING id,username,platforms,created_at,identity_flags,personal_pronouns,profile_image,banner_image",
         params![name, platforms, hash], profile
     )
 }
@@ -235,6 +238,8 @@ pub async fn serve(
         };
     }
     let edit = match (&method, path) {
+        (&Method::PUT, "/account/me/profileimage") => Some(("profile_image", "imageName")),
+        (&Method::PUT, "/account/me/bannerimage") => Some(("banner_image", "imageName")),
         (&Method::PUT, "/account/me/bio") => Some(("bio", "bio")),
         (&Method::POST | &Method::PUT, "/account/me/identityflags") => {
             Some(("identity_flags", "identityFlags"))
@@ -254,7 +259,17 @@ pub async fn serve(
         let Some(value) = fields.remove(field) else {
             return StatusCode::BAD_REQUEST.into_response();
         };
-        let value = if column == "bio" {
+        let value = if field == "imageName" {
+            if value.len() > 512
+                || value.trim().is_empty()
+                || value.contains([':', '?', '#', '\\', '%'])
+                || value.chars().any(char::is_control)
+                || value.split('/').any(|s| matches!(s, "" | "." | ".."))
+            {
+                return StatusCode::BAD_REQUEST.into_response();
+            }
+            rusqlite::types::Value::Text(value)
+        } else if column == "bio" {
             if value.encode_utf16().count() > 255 {
                 return StatusCode::BAD_REQUEST.into_response();
             }

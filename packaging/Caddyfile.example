@@ -1,7 +1,7 @@
 # Configure this suffix to match KROMAREC_DOMAIN in the backend service environment.
 # Point the apex and subdomains at this server and trust the issuing CA
 # on both clients. Replace tls internal with your own TLS configuration as needed.
-rec.example.test, *.rec.example.test {
+rec.test, *.rec.test {
     tls internal
     # Caddy forwards the request Host and handles WebSocket upgrades.
     # The private Photon authorization listener is never proxied.

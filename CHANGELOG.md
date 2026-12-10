@@ -1,3 +1,13 @@
+# KromaRec 0.10.6 · 2026-12-06
+
+- Added direct server.env loading and start, status, doctor, check-config, backup and routes commands. Empty signing credentials fail before startup. See CONFIGURATION.md for breaking changes to unconfigured discovery-only launches and shell expressions.
+- Added ns GET /kromarec/status, external HTTPS port configuration and explicit service mapping. Renamed hosts use the configured origin. Unknown hostnames have no implicit service fallback.
+- Added authenticated profile and banner image key changes, persisted by migration 011. Public account reads and profile notifications use the saved keys.
+- Added configurable self-hosted latency targets and three partial v2 matchmaking forms with typed JSON input and PascalCase envelopes. Legacy room joins retain their response format.
+- Moved room and social authorization checks next to the operation. Revalidate session expiry and generation after reading settings, rooms and social request bodies. Avoid a separate initial database dispatch for these reads and writes.
+- Expanded tests for CLI, live backup, revocation, explicit ports and 50 synthetic players across three instances. Measured RSS increased relative to 0.10.5. See PERFORMANCE.md.
+- Added Alpine installation and verified-bundle upgrade scripts. Retained the patched glibc Luxon 1.5 distribution. Native Windows gameplay remains unverified.
+
 # KromaRec 0.10.5
 
 - Persist each local account’s worn avatar and saved outfit slots. Serve the separate public render view and both pinned default inventory catalogs from the econ origin. The API and econ wardrobe reads share the same SQLite rows.

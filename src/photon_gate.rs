@@ -32,26 +32,38 @@ impl Drop for Gate {
     }
 }
 
-pub fn start(app: &Arc<App>) -> io::Result<Option<Gate>> {
-    let Some(bind) = std::env::var_os("KROMAREC_PHOTON_GATE_ADDR") else {
+type Settings = (SocketAddrV4, String);
+pub fn validate(
+    env: &crate::admin::Values,
+    photon: &sessions::Photon,
+) -> io::Result<Option<Settings>> {
+    let Some(bind) = env.get("KROMAREC_PHOTON_GATE_ADDR") else {
         return Ok(None);
     };
     let invalid = |msg| io::Error::new(io::ErrorKind::InvalidInput, msg);
-    let Some(store) = app.settings.clone() else {
-        return Err(invalid("Photon gate requires RecNet authentication"));
-    };
-    if app.photon.realtime.is_empty() {
+    if photon.realtime.is_empty() {
         return Err(invalid("Photon gate requires a Realtime application ID"));
     }
     let bind: SocketAddrV4 = bind
-        .to_str()
-        .and_then(|v| v.parse().ok())
+        .parse()
+        .ok()
         .filter(|v: &SocketAddrV4| v.ip() == &std::net::Ipv4Addr::LOCALHOST && v.port() != 0)
         .ok_or_else(|| invalid("Photon gate must bind to 127.0.0.1"))?;
-    let key = std::env::var("KROMAREC_PHOTON_GATE_KEY")
-        .ok()
+    let key = env
+        .get("KROMAREC_PHOTON_GATE_KEY")
+        .cloned()
         .filter(|v| v.len() == 64 && v.bytes().all(|b| b.is_ascii_hexdigit()))
         .ok_or_else(|| invalid("Photon gate requires a randomly generated 64-hex-digit key"))?;
+    Ok(Some((bind, key)))
+}
+pub fn start(app: &Arc<App>, gate: Option<Settings>) -> io::Result<Option<Gate>> {
+    let Some((bind, key)) = gate else {
+        return Ok(None);
+    };
+    let store = app
+        .settings
+        .clone()
+        .ok_or_else(|| io::Error::other("Photon gate requires authentication"))?;
     let listener = std::net::TcpListener::bind(bind)?;
     listener.set_nonblocking(true)?;
     let listener = TcpListener::from_std(listener)?;

@@ -371,13 +371,13 @@ pub async fn serve(
     let Some(store) = store else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    let player = store.authenticate(request.headers()).await;
+    let identity = store.access_identity(request.headers());
     if path == ["rooms", "bulk"] && matches!(method, Method::GET | Method::POST) {
-        return bulk(store, player, method, request).await;
+        return bulk(store, identity, method, request).await;
     }
 
     let body = if matches!(method, Method::POST | Method::PUT) {
-        if player.is_none() {
+        if identity.is_none() {
             return StatusCode::UNAUTHORIZED.into_response();
         }
         match fields(request).await {
@@ -390,6 +390,11 @@ pub async fn serve(
     let result = store
         .with_db(move |db| {
             let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            let player=match identity{
+                Some(identity) if identity.is_current(&tx)?=>Some(identity.id),
+                _ if matches!(method,Method::POST|Method::PUT|Method::DELETE)=>return Ok((status(StatusCode::UNAUTHORIZED),None)),
+                _=>None,
+            };
             let reply = route(&tx, &path, &method, player, &query, &body)?;
             let update = if method == Method::PUT
                 && matches!(
@@ -706,7 +711,7 @@ fn remove_role(db: &Connection, room: i64, player: i64) -> rusqlite::Result<()> 
 
 async fn bulk(
     store: &Store,
-    player: Option<i64>,
+    identity: Option<crate::settings::AccessIdentity>,
     method: Method,
     request: Request<Body>,
 ) -> Response {
@@ -754,6 +759,10 @@ async fn bulk(
     respond(
         store
             .with_db(move |db| {
+                let player = match identity {
+                    Some(identity) if identity.is_current(db)? => Some(identity.id),
+                    _ => None,
+                };
                 let mut found = Vec::new();
                 if method == Method::GET && !have_ids {
                     if let Some(room) = by_name(db, name.as_deref().unwrap_or_default())?

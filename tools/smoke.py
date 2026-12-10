@@ -37,7 +37,7 @@ def rss(pid):
         return int(next(line.split()[1] for line in stats if line.startswith("Rss:")))
 
 
-def smoke(binary, work, schema=10, observe=None):
+def smoke(binary, work, schema=11, observe=None):
     from release_checks import startup, routes
     startup(binary)
     assets = work / "assets"
@@ -285,7 +285,7 @@ def smoke(binary, work, schema=10, observe=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary", type=Path)
-    parser.add_argument("--schema", type=int, default=10)
+    parser.add_argument("--schema", type=int, default=11)
     args = parser.parse_args()
     binary = args.binary.resolve()
     with tempfile.TemporaryDirectory() as directory:

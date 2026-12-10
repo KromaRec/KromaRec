@@ -10,13 +10,15 @@
 | Account management, OAuth, sessions and profiles | accounts, auth, api | Local password signup, password login, refresh rotation, and basic public/private profile reads. Password changes and selected profile edits work. Platform credentials, recovery and deletion are pending. Lobby logout clears presence. |
 | Settings | playersettings | Read, merge and delete settings in SQLite. Defaults, JSON/form payloads and ignored keys are preserved. The OpenAPI route is pending. |
 | Friends, clubs and discovery | api, clubs, discovery, lists, roomcomments | Friendship lifecycle, flags, mutual friends and live lobby/room counts work over HTTP. Friends can read redacted room locations. Clubs are pending. |
-| Rooms, presence and matchmaking | match, rooms, api | Persistent room CRUD, template cloning, room roles, ownership transfer, dorm provisioning, transactional allocation, party invitations, instance matchmaking policy and presence work over HTTP. Room saves, extra subrooms, bans, event matchmaking and newer-build wire variants remain pending. |
-| Economy, commerce and inventory | econ, commerce, api | Pending |
+| Rooms, presence and matchmaking | match, rooms, api | Persistent room CRUD, template cloning, room roles, ownership transfer, dorm provisioning, transactional allocation, party invitations, instance matchmaking policy and presence work over HTTP. Room saves, extra subrooms, bans, event matchmaking remain pending. Three newer v2 forms have partial support. |
+| Economy, commerce and inventory | econ, commerce, api | Default avatar catalogs and saved outfits work. Full inventory and purchases pending |
 | Chat and notifications | chat, notify, platformnotifications | Durable friendship and co-owner invite messages. Live room, presence and invite notifications work over SignalR. General chat, channel subscriptions and the offline hub queue are pending. |
 | Leaderboards and progression | leaderboard, api | Pending |
 | Moderation and administration | moderation, api, accounts, auth, www | Voice-moderation config only |
 | Asset storage and delivery | cdn, img, storage, studio, api | Local CDN config, signature, room, invention, data, avatar and room-authoring downloads. Uploads, image processing, videos and Unity catalog lookups pending. |
 | Other workers | ai, cards, link, mono, www | Pending. Upstream monolith shares the same paths for the services it mounts. |
+
+See [0.10.6 coverage](api-coverage-0.10.6.md) for current counts and [verification](verification-0.10.6.md) for scope.
 
 ## Client compatibility
 

@@ -46,9 +46,10 @@ pub async fn serve(store: &Store, request: Request<Body>, method: &Method) -> Re
         "/api/relationships/v1/unfavorite" => Some(Action::Flag("favorited", false)),
         _ => None,
     };
-    let Some(id) = store.authenticate(request.headers()).await else {
+    let Some(identity) = store.access_identity(request.headers()) else {
         return StatusCode::UNAUTHORIZED.into_response();
     };
+    let id = identity.id;
     let op = match (method, path) {
         (&Method::GET, "/api/relationships/v2/get") => Operation::List,
         (&Method::GET, "/api/relationships/mutualfriends") => {
@@ -94,14 +95,18 @@ pub async fn serve(store: &Store, request: Request<Body>, method: &Method) -> Re
                 _ => TransactionBehavior::Deferred,
             };
             let tx = db.transaction_with_behavior(behavior)?;
+            if !identity.is_current(&tx)? {
+                return Ok(None);
+            }
             let value = execute(&tx, id, op)?;
             tx.commit()?;
-            Ok(value)
+            Ok(Some(value))
         })
         .await
     {
-        Ok(Some(value)) => json_body(StatusCode::OK, value.to_string()),
-        Ok(None) => StatusCode::OK.into_response(),
+        Ok(None) => StatusCode::UNAUTHORIZED.into_response(),
+        Ok(Some(Some(value))) => json_body(StatusCode::OK, value.to_string()),
+        Ok(Some(None)) => StatusCode::OK.into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }

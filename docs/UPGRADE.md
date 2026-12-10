@@ -1,30 +1,32 @@
-# Upgrade and roll back
+# Upgrade and rollback from 0.10.5
 
-0.10.5 applies migration 010 on first open. It adds a nullable avatar document to local_account and a saved_outfit table keyed by account and slot. Existing accounts initially use the pinned default avatar and have no saved slots. The migration and schema version advance in one SQLite transaction. A schema 10 database cannot be opened by 0.10.4. Take a consistent schema 9 backup before the first start. Test the upgrade in staging and retain the previous executable, configuration and backup together.
+The first configured start migrates SQLite from 10 to 11 in one transaction. Migration 011 adds two image key columns with legacy defaults. Existing avatars, outfits and rooms remain in the same tables. The older binary cannot open schema 11.
 
-1. Extract into a fresh staging directory. Check SHA256SUMS. Follow BACKUP.md in the live directory and record the backup path. Keep the live environment, assets, Caddy configuration and database in place.
-2. In staging run `python3 tools/smoke.py ./bin/kromarec` in a clean shell with no production variables exported. This uses a temporary database.
-3. For a maintenance window stop Luxon if running, then KromaRec, with their existing service manager or Ctrl+C for a foreground launch. Confirm no backend owns 8080 or 8081.
-4. Take a final quiesced backup after stopping writers if accounts or rooms changed since the initial snapshot. Confirm the service environment exports the existing JWT secret together with the database path. From staging, run `doas install -m 0755 bin/kromarec /usr/local/bin/kromarec` for the manual Alpine deployment. OpenRC users should install to their configured executable path. Start the backend from its original working directory with the original environment, then start the already configured patched Luxon. Verify both loopback bindings, the HTTPS service directory and a previously existing room. No proxy restart is required for a binary-only update.
-5. To roll back this update, stop Luxon and KromaRec, set `b` to the verified backup directory, run `(cd "$b" && sha256sum -c SHA256SUMS)`, then `doas install -m 0755 "$b/kromarec.previous" /usr/local/bin/kromarec`. Before restarting 0.10.4, restore the corresponding verified pre-upgrade schema 9 snapshot using the procedure below. Retain the stopped schema 10 files separately to preserve any writes made after upgrade. Restart the previous backend with its existing environment, then Luxon. Verify prior account and room counts and the actual executable version.
+1. Extract to a fresh directory. Set NEW to its absolute path. Run `(cd "$NEW" && sha256sum -c SHA256SUMS)`. Read [CONFIGURATION](../CONFIGURATION.md). Preserve the original secrets and replace any shell expressions with resolved literals in a protected copy. Ensure the existing DB and assets paths point to the intended installation, especially after changing working directory. A configured database and JWT are required for normal service.
+2. Make a verified [backup](BACKUP.md). Stop Luxon, then KromaRec, via OpenRC or the original foreground sessions. Check for other writers and take a final quiesced backup bundle. Keep the recovery path in b. The upgrade script targets /usr/local/bin/kromarec and checks the exact three-file manifest and previous executable. It does not change configuration or start services.
+3. Run `doas sh "$NEW/packaging/upgrade-alpine.sh" "$b"`. If your old service used /usr/local/libexec/kromarec, preserve its script and binary, use that actual path for backup and replace that binary manually after checking hashes. To migrate to the new OpenRC layout, explicitly install the new binary under /usr/local/bin, copy the reviewed init script to /etc/init.d/kromarec and migrate private settings to /etc/kromarec/server.env first. Retire duplicate exports from the old conf.d file after verifying the new configuration.
+4. For manual use in /home/server/KromaRec, run `kromarec check-config --config ./server.env` then `kromarec --config ./server.env`. Bare `kromarec` is sufficient when that file wins discovery. For OpenRC run `doas rc-service kromarec start`. Check status, doctor, existing records and trusted HTTPS. Start the matching patched Luxon last.
 
-## Restore a pre-upgrade snapshot during rollback or database recovery
+## Rollback
 
-Restoring a snapshot discards changes committed after backup. Stop every writer first. From the original working directory, with `b` set and checksums verified, use the following as the database owner. It moves the stopped database and its sidecars aside together and restores into the original location. Ensure adequate disk space. Restore server.env from the verified backup only if its configuration also requires recovery.
+Stop all writers. Set db to the absolute live database filename and b to the verified pre-upgrade bundle. The following commands assume the manual deployment, original server user and unchanged configuration. Preserve all subsequent writes for review. Restoring an earlier snapshot reverts later changes.
 
 ```sh
 (
   set -eu
   umask 077
-  db=$(cat "$b/database-path")
-  salvage=$(mktemp -d "$(dirname "$db")/kromarec-recovery-XXXXXX")
+  (cd "$b" && sha256sum -c SHA256SUMS)
+  test -f "$db"
+  test "$(sqlite3 -batch -noheader -readonly "$b/snapshot.sqlite3" 'PRAGMA integrity_check;')" = ok
+  test -z "$(sqlite3 -batch -noheader -readonly "$b/snapshot.sqlite3" 'PRAGMA foreign_key_check;')"
+  saved=$(mktemp -d "$(dirname "$db")/kromarec-salvage-XXXXXX")
   for f in "$db" "$db-wal" "$db-shm" "$db-journal"; do
-    if test -e "$f"; then mv "$f" "$salvage/"; fi
+    if test -e "$f"; then mv "$f" "$saved/"; fi
   done
   cp "$b/snapshot.sqlite3" "$db"
-  test "$(sqlite3 -batch -noheader -readonly "$db" 'PRAGMA integrity_check;')" = ok
-  test -z "$(sqlite3 -batch -noheader -readonly "$db" 'PRAGMA foreign_key_check;')"
+  cmp "$db" "$b/snapshot.sqlite3"
+  doas install -m 0755 "$b/kromarec.previous" /usr/local/bin/kromarec
 )
 ```
 
-Verify ownership, permissions, account and room counts before resuming the backend and Luxon.
+Verify ownership, permissions and record counts. Restore the earlier service configuration from its private backup if changed. Restart with the previous version's original environment and service method, then Luxon. Keep the salvage directory until recovery is confirmed.

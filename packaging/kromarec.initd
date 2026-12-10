@@ -1,7 +1,8 @@
 #!/sbin/openrc-run
 
 description="KromaRec HTTP backend"
-command="/usr/local/libexec/kromarec"
+command="/usr/local/bin/kromarec"
+command_args="start --config /etc/kromarec/server.env"
 command_user="kromarec:kromarec"
 supervisor="supervise-daemon"
 directory="/var/lib/kromarec"

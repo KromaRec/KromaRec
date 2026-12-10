@@ -159,43 +159,43 @@ pub async fn list(app: &App, uri: &Uri) -> Response {
         .as_deref()
         .and_then(parsed_int);
     let kind = query(uri, "type").as_deref().and_then(parsed_int);
-    if let (Some(id), Some(kind)) = (id, kind) {
-        if !name.is_empty() {
-            let Some(store) = &app.settings else {
-                return unavailable();
-            };
-            let key = name.clone();
-            match store
-                .with_db(move |db| {
-                    db.query_row(
-                        "SELECT data FROM curated_list WHERE
+    if let (Some(id), Some(kind)) = (id, kind)
+        && !name.is_empty()
+    {
+        let Some(store) = &app.settings else {
+            return unavailable();
+        };
+        let key = name.clone();
+        match store
+            .with_db(move |db| {
+                db.query_row(
+                    "SELECT data FROM curated_list WHERE
                 creator_id=?1 AND entity_type=?2 AND name=?3",
-                        params![id, kind, key],
-                        |r| r.get::<_, String>(0),
-                    )
-                    .optional()
-                })
-                .await
-            {
-                Ok(Some(data)) => {
-                    return stored_object(
-                        &data,
-                        &[
-                            "ListId",
-                            "CreatorAccountId",
-                            "Name",
-                            "Description",
-                            "ImageName",
-                            "Type",
-                            "ItemIds",
-                            "Accessibility",
-                            "CreatedAt",
-                        ],
-                    );
-                }
-                Ok(None) => {}
-                Err(_) => return unavailable(),
+                    params![id, kind, key],
+                    |r| r.get::<_, String>(0),
+                )
+                .optional()
+            })
+            .await
+        {
+            Ok(Some(data)) => {
+                return stored_object(
+                    &data,
+                    &[
+                        "ListId",
+                        "CreatorAccountId",
+                        "Name",
+                        "Description",
+                        "ImageName",
+                        "Type",
+                        "ItemIds",
+                        "Accessibility",
+                        "CreatedAt",
+                    ],
+                );
             }
+            Ok(None) => {}
+            Err(_) => return unavailable(),
         }
     }
     let rows: Vec<Value> =

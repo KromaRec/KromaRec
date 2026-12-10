@@ -1,4 +1,4 @@
-# KromaRec 0.10.5 two-client deployment and acceptance
+# KromaRec 0.10.6 two-client deployment and acceptance
 
 The first observed Windows blocker is the discovery TLS certificate verifier. See [native acceptance](native-client-0.10.4.md) for the checkpoint. The encrypted synthetic probe passed separately.
 
@@ -6,7 +6,7 @@ The first observed Windows blocker is the discovery TLS certificate verifier. Se
 
 1. Use the bundled KromaRec static musl executable on Alpine x86-64 or the
    bundled glibc executable on Debian 13 or a compatible distribution.
-   Back up an existing database before upgrading. Versions 0.10.2 through 0.10.4 share schema 9. Version 0.10.5 migrates to schema 10.
+   Back up an existing database before upgrading. Versions 0.10.2 through 0.10.4 share schema 9. Version 0.10.5 migrates to schema 10. Version 0.10.6 uses schema 11.
 2. Run the bundled `bin/luxon-kromarec-x86_64-linux-gnu` on a compatible
    glibc host. On Alpine, build the patched transport natively with Git,
    CMake 3.21+, a sufficiently recent C++23 compiler and standard library,
@@ -19,23 +19,7 @@ The first observed Windows blocker is the discovery TLS certificate verifier. Se
    Trust the proxy's CA on both clients. Preserve the original Host header
    and enable WebSocket upgrades on the notify host. Keep the gate off the
    proxy. Keep request/response logging disabled on authentication routes.
-4. Export the same gate address and randomly generated gate key to KromaRec
-   and patched Luxon. Only KromaRec needs the JWT secret. Place secrets in
-   service configuration readable by the service operator only.
-
-```sh
-export KROMAREC_PHOTON_GATE_ADDR=127.0.0.1:8081
-export KROMAREC_PHOTON_GATE_KEY="$(openssl rand -hex 32)"
-export KROMAREC_JWT_SECRET="$(openssl rand -hex 32)"
-export KROMAREC_DOMAIN=rec.example.test
-export KROMAREC_BIND=127.0.0.1:8080
-export KROMAREC_PHOTON_REALTIME_APP_ID=7a6eafd9-8a49-47bd-98da-c743525a3e72
-export KROMAREC_PHOTON_REGION=us
-```
-
-Preserve the secrets across service restarts. Choose a local UUID for Realtime
-and put the same value in the client configuration. No hosted Photon app is
-needed for this self-hosted setup.
+4. Configure KromaRec using [CONFIGURATION.md](../CONFIGURATION.md). Copy only the gate address and gate key to the private Luxon environment or /etc/conf.d/luxon (mode 0600). Use the same Realtime UUID and region in each client. Keep the signing secret private to KromaRec.
 
 5. Copy `packaging/luxon.config.example.yml` to `config.yml` in Luxon's
    working directory. Advertise the server's client-reachable IP on UDP
@@ -45,8 +29,7 @@ needed for this self-hosted setup.
    The wire harness intentionally uses plaintext Photon parameters in
    loopback tests. Encryption behavior of the game client remains untested.
 6. Start KromaRec first, then patched Luxon. For a direct launch, run
-   `./bin/kromarec` from the project directory with the environment above
-   and `KROMAREC_DB` set to a persistent path. In a second terminal, export
+   `./bin/kromarec` from the project directory with the reviewed server.env file. In a second terminal, export
    the same gate settings, change to the directory containing Luxon's
    `config.yml`, and run the patched executable. Stop Luxon first, then
    stop KromaRec with SIGTERM. With OpenRC, install the core
@@ -140,7 +123,7 @@ the existing Orientation startup sequence, logout preserves the reservation
 and ticket. A password change requires fresh HTTP credentials and a fresh
 Photon ticket. A direct Photon transport disconnect preserves the reservation
 until RecNet logout or expiry.
-Use the Luxon extension built or bundled with **0.10.5**. It holds one
+Use the Luxon extension built or bundled with **0.10.6**. It holds one
 loopback connection per Game actor. Logout and password changes invalidate
 open SignalR sockets and notify Luxon after the database commit. Luxon
 disconnects the actor on its existing slow update. An account can reconnect
@@ -173,7 +156,7 @@ python3 tools/https_proxy_smoke.py bin/kromarec
 For a repeatable HTTP RSS measurement run `python3 tools/memory_rss.py bin/kromarec bin/kromarec-x86_64-linux-gnu`. The secure room suite prints separate and combined RSS when both Photon peers are admitted.
 
 The suite starts temporary local processes and sends real Photon operations.
-It tests transport admission and event relay. See [verification](../docs/verification-0.10.5.md)
+It tests transport admission and event relay. See [verification](verification-0.10.6.md)
 for its coverage and the outstanding gameplay and Photon Voice checks.
 
 
@@ -183,3 +166,7 @@ booted Alpine host, verify both OpenRC services report running after startup,
 run the client-side HTTPS preflight, then stop Luxon before KromaRec and verify
 both services report stopped. Namespaced binary execution does not establish
 OpenRC service lifecycle behavior.
+
+## Transport scope in 0.10.6
+
+The encrypted NameServer probe uses the 0.5.1 patch test programs. Real scene loading and Photon authentication from the game remain blocked. Realtime relays test events. Voice needs a separate compatible Photon Voice service, client routing, application ID and token authorization, followed by a real voice test. No working Voice transport has been validated. Do not advertise a voice service solely on the basis of a configured ID.

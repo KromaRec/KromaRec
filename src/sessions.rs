@@ -10,7 +10,6 @@ use axum::{
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
-use std::env;
 
 const TTL: i64 = 900;
 const EMPTY_GRACE: i64 = 120;
@@ -19,14 +18,19 @@ const NO_ROOM: i64 = 20;
 
 pub struct Photon {
     pub region: String,
+    pub qos: Option<std::net::SocketAddr>,
     pub(crate) realtime: String,
     voice: String,
     chat: String,
 }
 
 impl Photon {
-    pub fn from_env() -> Self {
-        let value = |key| env::var(key).unwrap_or_default().trim().to_owned();
+    pub fn from_config(env: &crate::admin::Values) -> Self {
+        let value = |key: &str| {
+            env.get(key)
+                .map(|v| v.trim().to_owned())
+                .unwrap_or_default()
+        };
         let region = value("KROMAREC_PHOTON_REGION");
         Self {
             region: if region.is_empty() {
@@ -34,6 +38,7 @@ impl Photon {
             } else {
                 region
             },
+            qos: value("KROMAREC_QOS_ADDR").parse().ok(),
             realtime: value("KROMAREC_PHOTON_REALTIME_APP_ID"),
             voice: value("KROMAREC_PHOTON_VOICE_APP_ID"),
             chat: value("KROMAREC_PHOTON_CHAT_APP_ID"),
@@ -653,6 +658,87 @@ fn list_instances(db: &Connection, player: i64, id: i64) -> rusqlite::Result<Rep
     Ok(rooms::ok(json!(list)))
 }
 
+// Newer consumers send typed JSON. Keep repeated party IDs for the same
+// authorization and invite path as the 2023 form submission.
+async fn match_fields(request: Request<Body>) -> Result<Vec<(String, String)>, StatusCode> {
+    let json = request
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| {
+            v.split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .eq_ignore_ascii_case("application/json")
+        });
+    if !json {
+        return rooms::field_pairs(request).await;
+    }
+    let bytes = tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        axum::body::to_bytes(request.into_body(), 32768),
+    )
+    .await
+    .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
+    .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
+    let obj: serde_json::Map<String, Value> =
+        serde_json::from_slice(&bytes).map_err(|_| StatusCode::BAD_REQUEST)?;
+    let mut pairs = Vec::new();
+    for (key, value) in obj {
+        if value.is_null() {
+            continue;
+        }
+        if key.eq_ignore_ascii_case("AdditionalPlayerIds") {
+            for id in value.as_array().ok_or(StatusCode::BAD_REQUEST)? {
+                pairs.push((
+                    key.clone(),
+                    id.as_i64().ok_or(StatusCode::BAD_REQUEST)?.to_string(),
+                ))
+            }
+        } else if key.eq_ignore_ascii_case("CorrelationId") || key.eq_ignore_ascii_case("JoinMode")
+        {
+            let text = match value {
+                Value::String(s) => s,
+                Value::Number(n) if n.is_i64() => n.to_string(),
+                _ => return Err(StatusCode::BAD_REQUEST),
+            };
+            pairs.push((key, text));
+        }
+    }
+    Ok(pairs)
+}
+
+fn v2_response(mut body: Value) -> Value {
+    let mut instance = body["roomInstance"].take();
+    if let Some(obj) = instance.as_object_mut() {
+        let mut wire = serde_json::Map::new();
+        for key in [
+            "roomInstanceId",
+            "roomId",
+            "subRoomId",
+            "location",
+            "eventId",
+            "clubId",
+            "roomCode",
+            "name",
+            "maxCapacity",
+            "isFull",
+            "isPrivate",
+            "isInProgress",
+            "EncryptVoiceChat",
+            "roomInstanceType",
+        ] {
+            let mut name = key.to_string();
+            name[..1].make_ascii_uppercase();
+            wire.insert(name, obj.remove(key).unwrap_or(Value::Null));
+        }
+        wire.insert("MatchmakingPolicy".into(), json!(0));
+        instance = Value::Object(wire);
+    }
+    json!({"ErrorCode":body["errorCode"],"CorrelationId":body["correlationId"],"RoomInstance":instance})
+}
+
 pub async fn serve(
     store: Option<&Store>,
     photon: std::sync::Arc<Photon>,
@@ -660,7 +746,25 @@ pub async fn serve(
     hub: &notify::Hub,
     request: Request<Body>,
 ) -> Response {
-    let (parts, query) = rooms::parts(request.uri());
+    let (mut parts, query) = rooms::parts(request.uri());
+    let v2 =
+        parts.first().is_some_and(|s| s == "matchmake") && parts.get(1).is_some_and(|s| s == "v2");
+    if v2 {
+        if request.method() != Method::POST {
+            return StatusCode::METHOD_NOT_ALLOWED.into_response();
+        }
+        let valid = match parts.get(2).map(String::as_str) {
+            Some("player") => parts.len() == 4 && parts[3].parse::<u64>().is_ok(),
+            Some("room") => {
+                parts.len() == 4 || (parts.len() == 5 && parts[4].parse::<u64>().is_ok())
+            }
+            _ => false,
+        };
+        if !valid {
+            return StatusCode::NOT_FOUND.into_response();
+        }
+        parts.remove(1);
+    }
     let path: Vec<_> = parts.iter().map(String::as_str).collect();
     if matches!(
         path.as_slice(),
@@ -711,16 +815,12 @@ pub async fn serve(
         Some(request)
     };
     let mut party = Vec::new();
-    let fields = if movement
-        && path.get(1) == Some(&"room")
-        && let Some(request) = request
-    {
-        match rooms::field_pairs(request).await {
+    let fields = if movement && let Some(request) = request {
+        match match_fields(request).await {
             Ok(pairs) => {
-                for (_, value) in pairs
-                    .iter()
-                    .filter(|(key, _)| key.eq_ignore_ascii_case("AdditionalPlayerIds"))
-                {
+                for (_, value) in pairs.iter().filter(|(key, _)| {
+                    path.get(1) == Some(&"room") && key.eq_ignore_ascii_case("AdditionalPlayerIds")
+                }) {
                     if let Ok(id) = value.trim().parse::<i64>()
                         && id > 0
                         && id != player
@@ -846,6 +946,11 @@ pub async fn serve(
             if movement && reply.1["errorCode"] == 0 {
                 push_presence(store, hub, player, region).await;
             }
+            let reply = if v2 && reply.1.get("errorCode").is_some() {
+                (reply.0, v2_response(reply.1))
+            } else {
+                reply
+            };
             let mut response = rooms::respond(Ok(reply));
             if connection_info_request {
                 response.headers_mut().insert(

@@ -47,6 +47,15 @@ pub(crate) struct AccessIdentity {
 
 impl AccessIdentity {
     pub(crate) fn is_current(&self, db: &Connection) -> rusqlite::Result<bool> {
+        if self.expires.is_some_and(|t| {
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs()
+                >= t
+        }) {
+            return Ok(false);
+        }
         let current = db
             .prepare_cached("SELECT access_generation FROM local_account WHERE id=?1")?
             .query_row([self.id], |row| row.get::<_, i64>(0))
@@ -93,7 +102,7 @@ impl Store {
                 );
                 PRAGMA user_version=1;",
             )?,
-            1..=10 => {}
+            1..=11 => {}
             _ => return Err(rusqlite::Error::InvalidQuery),
         }
         if tx.query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))? == 1 {
@@ -133,6 +142,9 @@ impl Store {
         }
         if tx.query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))? == 9 {
             tx.execute_batch(include_str!("../migrations/010.sql"))?;
+        }
+        if tx.query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))? == 10 {
+            tx.execute_batch(include_str!("../migrations/011.sql"))?;
         }
         tx.commit()?;
         Ok(Self {
@@ -219,7 +231,7 @@ impl Store {
 
     pub async fn handle(&self, request: Request<Body>, head: bool) -> Response {
         let (parts, body) = request.into_parts();
-        let Some(id) = self.authenticate(&parts.headers).await else {
+        let Some(identity) = self.access_identity(&parts.headers) else {
             return StatusCode::UNAUTHORIZED.into_response();
         };
         let op = if head || parts.method == Method::GET {
@@ -247,27 +259,32 @@ impl Store {
                 {
                     keys.push(key.into_owned());
                 }
-                if keys.is_empty() {
-                    return StatusCode::OK.into_response();
-                }
+
                 Operation::Delete(keys)
             } else {
                 let mut values = values;
                 values.retain(|(key, _)| {
                     key != "MakerPenSessionCount" && !key.starts_with("Growth.YIR.")
                 });
-                if values.is_empty() {
-                    return StatusCode::OK.into_response();
-                }
+
                 Operation::Write(values)
             }
         };
-        match self.with_db(move |db| execute(db, id, op)).await {
-            Ok(Some(entries)) => match serde_json::to_vec(&entries) {
+        match self
+            .with_db(move |db| {
+                if !identity.is_current(db)? {
+                    return Ok(None);
+                }
+                execute(db, identity.id, op).map(Some)
+            })
+            .await
+        {
+            Ok(None) => StatusCode::UNAUTHORIZED.into_response(),
+            Ok(Some(Some(entries))) => match serde_json::to_vec(&entries) {
                 Ok(bytes) => crate::json_body(StatusCode::OK, bytes),
                 Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
             },
-            Ok(None) => StatusCode::OK.into_response(),
+            Ok(Some(None)) => StatusCode::OK.into_response(),
             _ => {
                 eprintln!("settings database operation failed");
                 crate::json_body(

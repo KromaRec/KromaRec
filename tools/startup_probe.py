@@ -43,7 +43,7 @@ def fetch(port, host, path):
         conn.close()
 
 
-def measure(binary, directory, schema=10):
+def measure(binary, directory, schema=11):
     db = directory / "test.sqlite3"
     snapshot = directory / "snapshot.sqlite3"
     with launch(binary, db, configured=True) as (port, elapsed):
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("binary", type=Path)
     cli.add_argument("--baseline", type=Path, help="0.10.3 executable")
-    cli.add_argument("--compare", type=Path, help="configured schema 9 backend for A/B timings")
+    cli.add_argument("--compare", type=Path, help="configured schema 10 backend for A/B timings")
     args = cli.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -86,5 +86,5 @@ if __name__ == "__main__":
             measure(args.baseline.resolve(), work / "old", schema=9)
         if args.compare:
             (work/"compare").mkdir()
-            measure(args.compare.resolve(),work/"compare",schema=9)
+            measure(args.compare.resolve(),work/"compare",schema=10)
         measure(args.binary.resolve(), work)

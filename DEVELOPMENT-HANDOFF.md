@@ -1,18 +1,18 @@
-# Continuing from KromaRec 0.10.5
+# KromaRec 0.10.6 development handoff
 
-Start from the verified Linux ZIP. The backend and the Windows patch have independent versions. Build tools for the patch are test dependencies only. Read docs/verification-0.10.5.md for the exact input artifact, compiler, results and resource measurements.
+The authoritative source was the verified 0.10.5 delivery with ZIP SHA-256 636b58da118fdf7e85bb00b071f5addf5835f43a98b1ed0715646fb266256fd8. The new package contains source, migration 011, deployment scripts and both rebuilt backends. Compare changes in MODIFIED-FILES.txt. The patched Luxon 1.5 glibc executable matches the previous distribution. Its build recipe and licenses are in packaging/luxon. The only Cargo feature addition is backup on the existing bundled rusqlite dependency.
 
-## Where the changes live
+## Next acceptance steps
 
-- src/avatar.rs and migrations/010.sql implement the legacy worn-avatar and saved-slot contracts. Keep the public render projection to its four documented keys. Do not expose the full account document to other players. Preserve JSON-in-string fields when changing the wardrobe code.
-- compat/avatar contains the pinned public JSON metadata and its upstream MIT notice. The binary serves the default inventory without a DB read or decoding the full catalog per request.
-- src/accounts.rs handles literal-prefix username search, multipart bulk IDs and self-profile mutations. src/notify.rs sends the owner DTO only to its account. Other connected accounts receive the public projection.
-- tools/release_checks.py and tools/rooms_smoke.py cover owner isolation, overwrite, limits, live delivery and restart. tools/route_audit.py checks reference anchors and records separate per-route implementation, sample and native statuses. Keep the historical TSV entries and pinned reference.
-- SQLite schema 10 requires a schema 9 snapshot for rollback to 0.10.4. Follow docs/BACKUP.md and docs/UPGRADE.md.
+1. Back up the live deployment. Confirm the exact old database and config locations. Upgrade using docs/UPGRADE.md. Run check-config, status and doctor from the configured directory. Verify the gate stays on loopback and configure the patched Luxon with the matching gate key.
+2. Use TROUBLESHOOTING.md to validate DNS, HTTPS trust and all directory URLs on the Windows test PC. Preserve platform, integrity and certificate checks. The previous native discovery failure occurred before HTTP. Determine whether the normal game still rejects the chain.
+3. Test the authorized 20230414 client with patch 0.5.1. Capture the first failure with time, origin, method, sanitized route label and status. Avoid bodies, cookies, query strings and identifiers. Verify real connection-info consumption, encrypted ticket submission and Game admission. The managed check alone cannot confirm Unity submitted a ticket.
+4. Use two real accounts. Check Orientation, Dorm, shared RecCenter, mutual visibility, movement in each direction, gestures, leave, rejoin and correct revocation. Follow compat/multiplayer.md.
+5. Confirm actual application needs before expanding the 518 missing registrations. Three new v2 forms cover the default entrance only. Validate more subrooms, invite flows and account image delivery before claiming full parity. Profile updates persist keys without hosting uploads.
+6. Test a booted Alpine host with normal UID mappings, both service scripts and an Alpine build of patched Luxon. Repeat RSS and latency on the target CPU and check idle and under-load allocations. Investigate the HTTP RSS increase before setting production capacity.
 
-## Next acceptance evidence
+## Security and operational boundaries
 
-1. Recheck normal Steam launch and trust for discovery on the authorized Windows PC. Use the 0.3.2 preflight, actual service names, local public CA and matching region / Realtime AppId. Retain the original security and certificate checks.
-2. Record the first failing native host, method, path template and status, or the TLS stage if HTTP was never reached. Redact account identifiers, credentials, cookies and tickets. The native device-ID contract is still unresolved.
-3. After login, capture which avatar generation, catalog and wardrobe requests the 20230414 client actually uses. Preserve version distinctions. The bare outfits read endpoints also appear in documentation for later clients. Owned purchases, gifts, broader inventory grants and the newer outfit write/perk model need separate evidence and implementations.
-4. Check scene rendering in Orientation and each private dorm, then put two accounts in the same RecCenter instance. Verify that each screen shows the other player, both directions of movement and a supported interaction, and that a rejoin preserves the session. Retain timestamps and sanitized results. Prior transport tests do not establish any of these native outcomes.
+The configuration parser does not run a shell. Shell-style commands require conversion to literals. Use a trusted working directory and file permissions. The private gate validates ticket use, generation, expiry, bans and reservations. The new regression covers password revocation while a write body is still arriving. The database semaphore remains held by blocking work through cancellation. Existing bounded SignalR channels and connection limits are preserved. This release adds no general per-IP rate limiter. Use private access controls, disable registration after enrollment, and monitor resource exhaustion. Doctor performs bounded local probes and database checks. It cannot inspect a remote firewall or guarantee that a UDP socket belongs to Luxon.
+
+The included KromaRecClient contract documents and Launcher 0.3.0 server logic were reviewed. Their Windows UI, installer, Quest and native voice need device tests. The managed patch 0.5.1 run issued an unavailable Unity opt-out method diagnostic in its fixture. No Unity process ran here. No client binaries are bundled or modified.

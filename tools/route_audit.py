@@ -146,10 +146,10 @@ def main():
     rows = list(inspect(args.binary.resolve(), args.reference))
     args.output.mkdir(parents=True, exist_ok=True)
     base = args.output
-    (base / "routes-0.10.5.json").write_text(json.dumps({"reference":PIN,"routes":rows},indent=2)+"\n")
-    with (base / "routes-0.10.5.md").open("w") as doc:
-        print("# KromaRec 0.10.5 reference inventory\n", file=doc)
-        print("One row per pinned source registration, including repeated mounts. Implementation is the maintained code inventory. HTTP is one anonymous, empty-body local request on a fresh schema 10 database. A received HTTP response completes the transport probe. Contract PASS covers the specific asserted cases only. Other suites exercise additional routes without individual contract attribution here. Native acceptance is unverified throughout. Source lines, probe inputs, MIME types and exact error bodies are in the adjacent JSON.\n",file=doc)
+    (base / "routes-0.10.6.json").write_text(json.dumps({"reference":PIN,"routes":rows},indent=2)+"\n")
+    with (base / "routes-0.10.6.md").open("w") as doc:
+        print("# KromaRec 0.10.6 reference inventory\n", file=doc)
+        print("One row per pinned source registration, including repeated mounts. Implementation is the maintained code inventory. HTTP is one anonymous, empty-body local request on a fresh schema 11 database. A received HTTP response completes the transport probe. Contract PASS covers the specific asserted cases only. Other suites exercise additional routes without individual contract attribution here. Native acceptance is unverified throughout. Source lines, probe inputs, MIME types and exact error bodies are in the adjacent JSON.\n",file=doc)
         print("| Service | Method and template | Implementation | HTTP | Contract test |\n|---|---|---|---:|---|",file=doc)
         for r in rows:
             path=r["path"].replace("|",r"\|")

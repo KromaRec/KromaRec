@@ -7,7 +7,7 @@ import tempfile
 
 
 def startup(binary):
-    assert subprocess.check_output([binary, "--version"], text=True).strip() == "KromaRec 0.10.5"
+    assert subprocess.check_output([binary, "--version"], text=True).strip() == "KromaRec 0.10.6"
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "not-created.sqlite3"
         env = {k:v for k,v in os.environ.items() if not k.startswith("KROMAREC_")}

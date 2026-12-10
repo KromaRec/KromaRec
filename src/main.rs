@@ -1,5 +1,6 @@
 #![recursion_limit = "256"]
 mod accounts;
+mod admin;
 mod assets;
 mod auth;
 mod avatar;
@@ -73,7 +74,13 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
     } else {
         return not_found();
     };
-    let service = app.aliases.get(service).map_or(service, String::as_str);
+    let service = if service.is_empty() {
+        ""
+    } else if let Some(value) = app.aliases.get(service) {
+        value.as_str()
+    } else {
+        return not_found();
+    };
     let method = request.method().clone();
     let head = method == Method::HEAD;
     let verb = if head { &Method::GET } else { &method };
@@ -82,6 +89,8 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
         .trace_startup
         .then(|| bootstrap::trace_label(service, path));
     let mut response = match (service, verb, path) {
+        ("ns",&Method::GET,"/kromarec/status")=>json_body(StatusCode::OK, json!({"service":"kromarec","version":env!("CARGO_PKG_VERSION"),"client":"20230414","database":app.settings.is_some()}).to_string()),
+        ("ns",_, "/kromarec/status")=>StatusCode::METHOD_NOT_ALLOWED.into_response(),
         ("" | "ns", &Method::GET, "/") => json_body(StatusCode::OK, app.discovery.clone()),
         ("discovery", &Method::GET, "/sections/bulk") => catalogue::sections(request.uri()),
         ("commerce", &Method::GET, "/purchase/v1/hasspentmoney") => {
@@ -201,6 +210,11 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
         ("rooms", _, _) => {
             rooms::serve(app.settings.as_deref(), &app.hub, request, verb.clone()).await
         }
+        ("match",&Method::GET,"/player/qos")=>{
+            let probes:Vec<_>=app.photon.qos.iter().map(|addr|json!({"id":app.photon.region,"address":addr.to_string()})).collect();
+            json_body(StatusCode::OK,json!(probes).to_string())
+        }
+        ("match",_, "/player/qos")=>StatusCode::METHOD_NOT_ALLOWED.into_response(),
         ("match", &Method::PUT, "/player/photonregionpings" | "/player/gameserverregionpings") => {
             StatusCode::OK.into_response()
         }
@@ -363,30 +377,40 @@ fn valid_domain(domain: &str) -> bool {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    if env::args_os()
-        .skip(1)
-        .eq([std::ffi::OsString::from("--version")])
-    {
-        println!("KromaRec {}", env!("CARGO_PKG_VERSION"));
+    let Some(options) = admin::load()? else {
         return Ok(());
-    }
+    };
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .max_blocking_threads(4)
         .thread_keep_alive(Duration::from_secs(10))
         .build()?
-        .block_on(run())
+        .block_on(run(options))
 }
 
-async fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let domain = env::var("KROMAREC_DOMAIN")
-        .unwrap_or_else(|_| "rec.test".into())
-        .to_ascii_lowercase();
+async fn run(options: admin::Options) -> admin::Result<()> {
+    let env = options.values;
+    let get = |key: &str, default: &str| {
+        env.get(key)
+            .map_or_else(|| default.to_owned(), Clone::clone)
+    };
+    let domain = get("KROMAREC_DOMAIN", "rec.test").to_ascii_lowercase();
+    let port = get("KROMAREC_HTTPS_PORT", "443")
+        .parse::<u16>()
+        .ok()
+        .filter(|p| *p > 0)
+        .ok_or("invalid KROMAREC_HTTPS_PORT")?;
+    let suffix = if port == 443 {
+        String::new()
+    } else {
+        format!(":{port}")
+    };
     if !valid_domain(&domain) {
         return Err("KROMAREC_DOMAIN must be a DNS name without a scheme or port".into());
     }
-    let overrides = env::var("KROMAREC_SUBDOMAINS").unwrap_or_else(|_| "{}".into());
-    let overrides: std::collections::BTreeMap<String, String> = serde_json::from_str(&overrides)?;
+    let overrides = get("KROMAREC_SUBDOMAINS", "{}");
+    let overrides: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(&overrides).map_err(|_| "invalid KROMAREC_SUBDOMAINS JSON")?;
     if overrides.values().any(|value| !valid_domain(value)) {
         return Err(
             "KROMAREC_SUBDOMAINS values must be DNS names relative to KROMAREC_DOMAIN".into(),
@@ -394,6 +418,12 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let services: std::collections::BTreeMap<String, String> =
         serde_json::from_str(include_str!("../compat/service-hosts.json"))?;
+    if overrides
+        .keys()
+        .any(|name| name != "ns" && !services.values().any(|v| v == name))
+    {
+        return Err("unknown KROMAREC_SUBDOMAINS service".into());
+    }
     let mut aliases = std::collections::BTreeMap::new();
     let mut discovery = serde_json::Map::new();
     for (label, sub) in services.into_iter().chain([("".into(), "ns".into())]) {
@@ -405,61 +435,114 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         let host = overrides.get(&sub).unwrap_or(&sub).to_ascii_lowercase();
         if !label.is_empty() {
-            discovery.insert(label, json!(format!("https://{host}.{domain}")));
+            discovery.insert(label, json!(format!("https://{host}.{domain}{suffix}")));
         }
         if aliases.insert(host, sub).is_some() {
             return Err("multiple services resolve to the same subdomain".into());
         }
     }
-    let assets = env::var("KROMAREC_ASSETS").unwrap_or_else(|_| "assets".into());
-    let settings = match env::var("KROMAREC_JWT_SECRET") {
-        Ok(secret) if secret.len() >= 32 => {
-            let path = env::var("KROMAREC_DB").unwrap_or_else(|_| "kromarec.sqlite3".into());
-            Some(Arc::new(settings::Store::open(&path, secret.into_bytes())?))
+    let bind = get("KROMAREC_BIND", "127.0.0.1:8080")
+        .parse::<std::net::SocketAddr>()
+        .map_err(|_| "invalid KROMAREC_BIND, expected IP:port")?;
+    let cap = get("KROMAREC_MAX_CONNECTIONS", "128")
+        .parse::<usize>()
+        .map_err(|_| "invalid KROMAREC_MAX_CONNECTIONS")?;
+    let path = PathBuf::from(get("KROMAREC_DB", "kromarec.sqlite3"));
+    if path.as_os_str().is_empty() || path.is_dir() || path.to_string_lossy().starts_with("file:") {
+        return Err("invalid KROMAREC_DB".into());
+    }
+    if options.cmd == "backup" {
+        return admin::backup(&path);
+    }
+    let secret = env
+        .get("KROMAREC_JWT_SECRET")
+        .ok_or("KROMAREC_DB requires KROMAREC_JWT_SECRET")?;
+    if secret.trim().len() < 32 {
+        return Err("KROMAREC_JWT_SECRET must contain at least 32 bytes".into());
+    }
+    for k in ["KROMAREC_PASSWORD_SIGNUP", "KROMAREC_TRACE_STARTUP"] {
+        if env.get(k).is_some_and(|v| v != "true" && v != "false") {
+            return Err(format!("{k} requires true or false").into());
         }
-        Ok(_) => return Err("KROMAREC_JWT_SECRET must contain at least 32 bytes".into()),
-        Err(env::VarError::NotPresent) if env::var_os("KROMAREC_DB").is_some() => {
-            return Err(
-                "KROMAREC_DB requires KROMAREC_JWT_SECRET; load the existing server environment"
-                    .into(),
-            );
-        }
-        Err(env::VarError::NotPresent) => None,
-        Err(error) => return Err(error.into()),
-    };
-    let bind = env::var("KROMAREC_BIND").unwrap_or_else(|_| "127.0.0.1:8080".into());
-    let cap = env::var("KROMAREC_MAX_CONNECTIONS")
-        .unwrap_or_else(|_| "128".into())
-        .parse::<usize>()?;
+    }
+    let photon = Arc::new(sessions::Photon::from_config(&env));
+    if env.contains_key("KROMAREC_QOS_ADDR")
+        && photon
+            .qos
+            .is_none_or(|a| a.port() == 0 || a.ip().is_unspecified())
+    {
+        return Err("invalid KROMAREC_QOS_ADDR, expected a probe IP:port".into());
+    }
+    let gate = photon_gate::validate(&env, &photon)?;
+    let gate_addr = gate
+        .as_ref()
+        .map(|(addr, _)| std::net::SocketAddr::V4(*addr));
+    if gate_addr.is_some_and(|addr| {
+        addr == bind || (bind.ip().is_unspecified() && bind.port() == addr.port())
+    }) {
+        return Err("HTTP and Photon gate address conflict".into());
+    }
     if !(1..=4096).contains(&cap) {
         return Err("KROMAREC_MAX_CONNECTIONS must be between 1 and 4096".into());
     }
     let mut config: serde_json::Value =
         serde_json::from_str(include_str!("../compat/api-config-v2.json"))?;
     let www = overrides.get("www").map_or("www", String::as_str);
-    config["ShareBaseUrl"] = json!(format!("https://{www}.{domain}/{{0}}"));
+    config["ShareBaseUrl"] = json!(format!("https://{www}.{domain}{suffix}/{{0}}"));
+    let ns = overrides.get("ns").map_or("ns", String::as_str);
+    if matches!(options.cmd.as_str(), "doctor" | "status") {
+        return admin::diagnose(
+            options.cmd == "doctor",
+            bind,
+            &format!("{ns}.{domain}"),
+            &path,
+            gate_addr,
+        );
+    }
+    let assets = std::fs::canonicalize(get("KROMAREC_ASSETS", "assets"))
+        .map_err(|_| "KROMAREC_ASSETS directory unavailable")?;
+    if !assets.is_dir() {
+        return Err("KROMAREC_ASSETS must be a directory".into());
+    }
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+        && !parent.is_dir()
+    {
+        return Err("KROMAREC_DB parent directory unavailable".into());
+    }
+    if options.cmd == "check-config" {
+        println!(
+            "configuration OK ({}) HTTP {bind}, HTTPS port {port}, Photon gate {}",
+            options
+                .file
+                .as_deref()
+                .map_or_else(|| "environment".into(), |v| v.display().to_string()),
+            gate_addr.map_or_else(|| "disabled".into(), |a| a.to_string())
+        );
+        return Ok(());
+    }
+    let tcp = TcpListener::bind(bind).await?;
+    let settings = Some(Arc::new(settings::Store::open(
+        path.to_str().ok_or("invalid DB path")?,
+        secret.as_bytes().to_vec(),
+    )?));
     let app = Arc::new(App {
-        photon: Arc::new(sessions::Photon::from_env()),
+        photon,
         hub: Arc::new(notify::Hub::default()),
         domain,
         config: serde_json::to_vec(&config)?.into(),
         aliases,
         discovery: serde_json::to_vec(&discovery)?.into(),
-        assets: tokio::fs::canonicalize(assets).await?,
+        assets,
         settings,
-        trace_startup: env::var("KROMAREC_TRACE_STARTUP").as_deref() == Ok("true"),
-        signup: env::var("KROMAREC_PASSWORD_SIGNUP").as_deref() == Ok("true"),
+        trace_startup: get("KROMAREC_TRACE_STARTUP", "false") == "true",
+        signup: get("KROMAREC_PASSWORD_SIGNUP", "false") == "true",
     });
-    let _photon_gate = photon_gate::start(&app)?;
-    let database = if app.settings.is_some() {
-        "ready"
-    } else {
-        "disabled (load KROMAREC_JWT_SECRET for rooms and accounts)"
-    };
+    let _photon_gate = photon_gate::start(&app, gate)?;
+    drop(env);
     let routes = axum::Router::new().fallback(dispatch).with_state(app);
-    let tcp = TcpListener::bind(&bind).await?;
     eprintln!(
-        "KromaRec listening on {} version={} database={database}",
+        "KromaRec listening on {} version={} database=ready",
         tcp.local_addr()?,
         env!("CARGO_PKG_VERSION")
     );

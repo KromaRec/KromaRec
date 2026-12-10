@@ -1,6 +1,6 @@
 service	method	path	source	line	status	note
-accounts	PUT	/account/me/profileimage	apps/accounts/src/accounts.app.ts	1152	not yet implemented	
-accounts	PUT	/account/me/bannerimage	apps/accounts/src/accounts.app.ts	1124	not yet implemented	
+accounts	PUT	/account/me/profileimage	apps/accounts/src/accounts.app.ts	1152	implemented but awaiting client verification	Authenticated imageName key write, profile DTO and SignalR update.
+accounts	PUT	/account/me/bannerimage	apps/accounts/src/accounts.app.ts	1124	implemented but awaiting client verification	Authenticated imageName key write, profile DTO and SignalR update.
 accounts	PUT	/account/me/emoji	apps/accounts/src/accounts.app.ts	1079	not yet implemented	
 accounts	PUT	/account/me/bio	apps/accounts/src/accounts.app.ts	1040	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage. Public and owner SignalR projections after commit.
 accounts	PUT	/account/me/personalpronouns	apps/accounts/src/accounts.app.ts	1012	implemented but awaiting client verification	0.10.5 synthetic HTTP coverage. Public and owner SignalR projections after commit.
@@ -478,17 +478,17 @@ match	POST	/roominstance/:id/reportjoinresult	apps/match/src/match.app.ts	3598	p
 match	POST	/invite	apps/match/src/match.app.ts	3523	partially implemented	0.4 local integration tested. Persistent expiring live-instance invitation and SignalR delivery for 2023.
 match	PUT	/player/gameserverregionpings	apps/match/src/match.app.ts	3501	implemented but awaiting client verification	0.10.4 exact PUT empty acknowledgement per pinned reference. No identity or reservation changes.
 match	PUT	/player/photonregionpings	apps/match/src/match.app.ts	3491	implemented but awaiting client verification	0.10.4 exact PUT empty acknowledgement per pinned reference. No identity or reservation changes.
-match	GET	/player/qos	apps/match/src/match.app.ts	3474	not yet implemented	
+match	GET	/player/qos	apps/match/src/match.app.ts	3474	implemented but awaiting client verification	Configured self-hosted QoS probe list. No external targets by default.
 match	GET	/player/connection-info	apps/match/src/match.app.ts	3364	partially implemented	Scoped 15-minute Realtime JWT with revocation generations, no-store. Luxon handoffs and admission protocol tested. Native ticket binding and Voice pending.
 match	POST	/matchmake/dorm	apps/match/src/match.app.ts	3325	partially implemented	0.4 local integration tested. Private provisioned dorm allocation.
 match	POST	/matchmake/none	apps/match/src/match.app.ts	3291	partially implemented	0.5 integration-tested. Startup preserves Orientation sentinel -2 until a normal room join. Existing accounts fall back to their dorm when offline.
-match	POST	/matchmake/v2/room/:roomId	apps/match/src/match.app.ts	3263	not yet implemented	
-match	POST	/matchmake/v2/room/:roomId/:subRoomId{[0-9]+}	apps/match/src/match.app.ts	3231	not yet implemented	
+match	POST	/matchmake/v2/room/:roomId	apps/match/src/match.app.ts	3263	partially implemented	Typed JSON, shared 2023 admission, PascalCase replies. Local rooms have one entrance. Native use unverified.
+match	POST	/matchmake/v2/room/:roomId/:subRoomId{[0-9]+}	apps/match/src/match.app.ts	3231	partially implemented	Typed JSON, shared 2023 admission, PascalCase replies. Local rooms have one entrance. Native use unverified.
 match	POST	/matchmake/room/:roomId	apps/match/src/match.app.ts	3191	partially implemented	Transactional 2023 allocation, single default subroom per room and repeated AdditionalPlayerIds. Bounded party invites use the legacy SignalR message and require RecNet join before Photon admission.
 match	POST	/matchmake/room/:roomId/:subRoomId{[0-9]+}	apps/match/src/match.app.ts	3157	partially implemented	Transactional 2023 allocation, single default subroom per room and repeated AdditionalPlayerIds. Bounded party invites use the legacy SignalR message and require RecNet join before Photon admission.
 match	POST	/matchmake/instance/:instanceId{[0-9]+}	apps/match/src/match.app.ts	3056	partially implemented	0.4 local integration tested. Manager or valid invitee; occupied instance capacity enforced.
 match	POST	/matchmake/invite/:inviteId{[0-9]+}	apps/match/src/match.app.ts	2916	not yet implemented	
-match	POST	/matchmake/v2/player/:playerId{[0-9]+}	apps/match/src/match.app.ts	2755	not yet implemented	
+match	POST	/matchmake/v2/player/:playerId{[0-9]+}	apps/match/src/match.app.ts	2755	partially implemented	Typed JSON, shared 2023 admission, PascalCase replies. Local rooms have one entrance. Native use unverified.
 match	POST	/matchmake/player/:playerId{[0-9]+}	apps/match/src/match.app.ts	2634	partially implemented	0.4 local integration tested. Authorized follow or valid invite; current presence and capacity enforced.
 match	POST	/matchmake/event/:eventId{[0-9]+}	apps/match/src/match.app.ts	2543	not yet implemented	
 match	POST	/matchmake/club/:clubId{[0-9]+}	apps/match/src/match.app.ts	2483	not yet implemented	
