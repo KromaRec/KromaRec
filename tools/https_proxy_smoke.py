@@ -50,6 +50,7 @@ def run(binary, caddy, patch_root=None):
             proxy_port = listen_port()
         environment = {
             **os.environ, "KROMAREC_BIND": f"127.0.0.1:{backend_port}",
+            "KROMAREC_NETWORK_MODE": "https-proxy",
             "KROMAREC_DOMAIN": "rec.test", "KROMAREC_ASSETS": str(ROOT / "assets"),
             "KROMAREC_DB": str(work / "rec.sqlite3"), "KROMAREC_JWT_SECRET": SECRET,
             "KROMAREC_PHOTON_REALTIME_APP_ID":"7a6eafd9-8a49-47bd-98da-c743525a3e72",

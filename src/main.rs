@@ -7,6 +7,7 @@ mod avatar;
 mod bootstrap;
 mod catalogue;
 mod live;
+mod network;
 mod notify;
 mod photon_gate;
 mod presence;
@@ -26,6 +27,7 @@ use std::{env, io, path::PathBuf, sync::Arc, time::Duration};
 use tokio::net::{TcpListener, TcpStream};
 
 struct App {
+    network: network::Network,
     domain: String,
     discovery: axum::body::Bytes,
     config: axum::body::Bytes,
@@ -55,6 +57,9 @@ fn not_found() -> Response {
 }
 
 async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Response {
+    if !app.network.allows(request.headers()) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
     let authority = request.headers().get(header::HOST).and_then(|value| {
         value
             .to_str()
@@ -287,6 +292,7 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
 }
 
 struct BoundedListener {
+    client: Option<std::net::IpAddr>,
     tcp: TcpListener,
     permits: Arc<tokio::sync::Semaphore>,
 }
@@ -341,7 +347,18 @@ impl axum::serve::Listener for BoundedListener {
             .acquire_owned()
             .await
             .expect("semaphore remains open");
-        let (tcp, addr) = axum::serve::Listener::accept(&mut self.tcp).await;
+        let (tcp, addr) = loop {
+            let (socket, peer) = axum::serve::Listener::accept(&mut self.tcp).await;
+            if let Some(client) = self.client {
+                // Permit the LAN test PC and the server's own status probe.
+                if peer.ip() != client
+                    && self.tcp.local_addr().map(|a| a.ip()).ok() != Some(peer.ip())
+                {
+                    continue;
+                }
+            }
+            break (socket, peer);
+        };
         (
             Connection {
                 tcp,
@@ -395,16 +412,13 @@ async fn run(options: admin::Options) -> admin::Result<()> {
             .map_or_else(|| default.to_owned(), Clone::clone)
     };
     let domain = get("KROMAREC_DOMAIN", "rec.test").to_ascii_lowercase();
-    let port = get("KROMAREC_HTTPS_PORT", "443")
-        .parse::<u16>()
-        .ok()
-        .filter(|p| *p > 0)
-        .ok_or("invalid KROMAREC_HTTPS_PORT")?;
-    let suffix = if port == 443 {
-        String::new()
-    } else {
-        format!(":{port}")
-    };
+    let bind = get("KROMAREC_BIND", "127.0.0.1:8080")
+        .parse::<std::net::SocketAddr>()
+        .map_err(|_| "invalid KROMAREC_BIND, expected IP:port")?;
+    let network = network::Network::parse(&env, bind)?;
+    let scheme = network.scheme;
+    let port = network.port;
+    let suffix = network.suffix();
     if !valid_domain(&domain) {
         return Err("KROMAREC_DOMAIN must be a DNS name without a scheme or port".into());
     }
@@ -435,15 +449,12 @@ async fn run(options: admin::Options) -> admin::Result<()> {
         }
         let host = overrides.get(&sub).unwrap_or(&sub).to_ascii_lowercase();
         if !label.is_empty() {
-            discovery.insert(label, json!(format!("https://{host}.{domain}{suffix}")));
+            discovery.insert(label, json!(format!("{scheme}://{host}.{domain}{suffix}")));
         }
         if aliases.insert(host, sub).is_some() {
             return Err("multiple services resolve to the same subdomain".into());
         }
     }
-    let bind = get("KROMAREC_BIND", "127.0.0.1:8080")
-        .parse::<std::net::SocketAddr>()
-        .map_err(|_| "invalid KROMAREC_BIND, expected IP:port")?;
     let cap = get("KROMAREC_MAX_CONNECTIONS", "128")
         .parse::<usize>()
         .map_err(|_| "invalid KROMAREC_MAX_CONNECTIONS")?;
@@ -489,7 +500,7 @@ async fn run(options: admin::Options) -> admin::Result<()> {
         serde_json::from_str(include_str!("../compat/api-config-v2.json"))?;
     let www = overrides.get("www").map_or("www", String::as_str);
     config["PhotonConfig"]["CloudRegion"] = json!(photon.region);
-    config["ShareBaseUrl"] = json!(format!("https://{www}.{domain}{suffix}/{{0}}"));
+    config["ShareBaseUrl"] = json!(format!("{scheme}://{www}.{domain}{suffix}/{{0}}"));
     let ns = overrides.get("ns").map_or("ns", String::as_str);
     if matches!(options.cmd.as_str(), "doctor" | "status") {
         return admin::diagnose(
@@ -498,6 +509,7 @@ async fn run(options: admin::Options) -> admin::Result<()> {
             &format!("{ns}.{domain}"),
             &path,
             gate_addr,
+            network,
         );
     }
     let assets = std::fs::canonicalize(get("KROMAREC_ASSETS", "assets"))
@@ -513,7 +525,7 @@ async fn run(options: admin::Options) -> admin::Result<()> {
     }
     if options.cmd == "check-config" {
         println!(
-            "configuration OK ({}) HTTP {bind}, HTTPS port {port}, Photon gate {}",
+            "configuration OK ({}) HTTP {bind}, {scheme} port {port}, Photon gate {}",
             options
                 .file
                 .as_deref()
@@ -528,6 +540,7 @@ async fn run(options: admin::Options) -> admin::Result<()> {
         secret.as_bytes().to_vec(),
     )?));
     let app = Arc::new(App {
+        network,
         photon,
         hub: Arc::new(notify::Hub::default()),
         domain,
@@ -551,6 +564,7 @@ async fn run(options: admin::Options) -> admin::Result<()> {
     let server = axum::serve(
         BoundedListener {
             tcp,
+            client: network.client,
             permits: Arc::new(tokio::sync::Semaphore::new(cap)),
         },
         routes,

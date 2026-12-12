@@ -1,4 +1,4 @@
-# Configuration in 0.10.6
+# Configuration in 0.10.7
 
 Start with `kromarec` or `kromarec start`. One file is read. An explicit `--config FILE` wins and must exist. Otherwise the first existing file wins in this order.
 
@@ -16,8 +16,10 @@ Use a regular UTF-8 file of at most 64 KiB. Accepts blank lines, CRLF, whole-lin
 |---|---|
 | KROMAREC_DOMAIN | rec.test, DNS suffix without scheme or port |
 | KROMAREC_SUBDOMAINS | Optional single-quoted JSON, e.g. '{"discovery":"browse"}'. Keys are existing subdomains. Renamed hosts require updated DNS and certificates. |
-| KROMAREC_HTTPS_PORT | 443. Set the actual external HTTPS port to advertise a non-default port in all service and ShareBaseUrl links. Configure Caddy separately. |
-| KROMAREC_BIND | 127.0.0.1:8080 for Caddy |
+| KROMAREC_HTTPS_PORT | 443. Set the actual external HTTPS port to advertise a non-default port in all service and ShareBaseUrl links. Ignored for local HTTP. |
+| KROMAREC_NETWORK_MODE | local-http or https-proxy. See [Networking](docs/NETWORK.md) for legacy defaults and trust rules. |
+| KROMAREC_BIND | 127.0.0.1:8080. Public and wildcard addresses are rejected. |
+| KROMAREC_HTTP_CLIENT | Only for a private IPv4 LAN bind in local-http. Set one separate private test PC IP. Omit on loopback. |
 | KROMAREC_DB | kromarec.sqlite3, parent directory must exist |
 | KROMAREC_ASSETS | assets, must exist |
 | KROMAREC_JWT_SECRET | Required. Keep at least 32 bytes of private signing material. |

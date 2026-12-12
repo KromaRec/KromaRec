@@ -1,0 +1,9 @@
+# Optional locally managed tunnel. Replace UUID, path and DNS zone.
+tunnel: YOUR-TUNNEL-UUID
+credentials-file: /etc/cloudflared/YOUR-TUNNEL-UUID.json
+ingress:
+  - hostname: example.org
+    service: http://127.0.0.1:8080
+  - hostname: "*.example.org"
+    service: http://127.0.0.1:8080
+  - service: http_status:404

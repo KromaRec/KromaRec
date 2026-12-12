@@ -95,7 +95,7 @@ KROMAREC_QOS_ADDR=192.168.1.219:50000
 """
     config.write_text(settings)
     config.chmod(0o600)
-    assert "KromaRec 0.10.6" in cli("--version")
+    assert "KromaRec 0.10.7" in cli("--version")
     assert "backup" in cli("--help")
     assert "/account/me/profileimage" in cli("routes")
     cli("check-config")
@@ -116,7 +116,7 @@ KROMAREC_QOS_ADDR=192.168.1.219:50000
     p=subprocess.Popen([binary],cwd=work,env=env,stderr=subprocess.PIPE)
     try:
         assert b"listening" in p.stderr.readline()
-        assert "running KromaRec 0.10.6" in cli("status")
+        assert "running KromaRec 0.10.7" in cli("status")
         assert "integrity OK" in cli("doctor")
         assert request("ns","/")["API"]=="https://api.rec.test:8443"
         assert request("match","/player/qos")==[{"id":"eu","address":"192.168.1.219:50000"}]
@@ -159,7 +159,7 @@ KROMAREC_QOS_ADDR=192.168.1.219:50000
             assert conn.execute("select profile_image from local_account where id=?",(aid,)).fetchone()==("sharecamera/avatar.jpg",)
             assert not conn.execute("select 1 from room where name='RevokedRoom'").fetchone()
         for _ in range(300):
-            assert request("ns","/kromarec/status")["version"]=="0.10.6"
+            assert request("ns","/kromarec/status")["version"]=="0.10.7"
     finally:
         p.terminate()
         p.wait(12)

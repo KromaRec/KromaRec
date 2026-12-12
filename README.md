@@ -23,7 +23,7 @@
 
 <hr>
 
-**0.10.6 Linux build** · [Installation](docs/INSTALL.md) · [Upgrade and rollback](docs/UPGRADE.md) · [Verification and endpoint contracts](compat/verification-0.10.6.md)
+**0.10.7 Linux build** · [Installation](docs/INSTALL.md) · [Upgrade and rollback](docs/UPGRADE.md) · [Verification](compat/verification-0.10.7.md)
 
 
 ## Quick start
@@ -37,7 +37,7 @@ Verify the extracted package with `sha256sum -c SHA256SUMS`. For a fresh system,
 
 From a second terminal use `./bin/kromarec status` and `./bin/kromarec doctor`. The executable discovers server.env directly. The included Luxon build requires glibc. For Alpine see [multiplayer setup](compat/multiplayer.md).
 
-[Administration](ADMINISTRATION.md) · [LAN and TLS](TROUBLESHOOTING.md) · [Measurements](PERFORMANCE.md) · [Hosts](compat/service-hosts-0.10.6.md) · [API coverage](compat/api-coverage-0.10.6.md) · [Development handoff](DEVELOPMENT-HANDOFF.md)
+[HTTP development and HTTPS proxies](docs/NETWORK.md) · [Administration](ADMINISTRATION.md) · [LAN and TLS](TROUBLESHOOTING.md) · [Measurements](PERFORMANCE.md) · [Hosts](compat/service-hosts-0.10.6.md) · [API coverage](compat/api-coverage-0.10.6.md) · [Development handoff](DEVELOPMENT-HANDOFF.md)
 
 <h3 align="center">About KromaRec</h3>
 

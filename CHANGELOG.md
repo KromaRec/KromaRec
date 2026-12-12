@@ -1,3 +1,10 @@
+# KromaRec 0.10.7 · 2026-12-12
+
+- Direct local HTTP/WS with a loopback default and optional single private test PC. Generate all service URLs and ShareBaseUrl from the configured mode.
+- Explicit https-proxy mode accepts only loopback binds and requires one HTTPS scheme header. Caddy and Cloudflare Tunnel are optional. Wildcard and public origin binds are refused.
+- Status and doctor understand both modes. EU defaults, patched Luxon 1.5, gate, account security and SQLite schema 11 are unchanged.
+- See [Networking](docs/NETWORK.md) for examples and the HTTPS requirement in Patch 0.5.4.
+
 # KromaRec 0.10.6 · 2026-12-06
 
 - Added direct server.env loading and start, status, doctor, check-config, backup and routes commands. Empty signing credentials fail before startup. See CONFIGURATION.md for breaking changes to unconfigured discovery-only launches and shell expressions.

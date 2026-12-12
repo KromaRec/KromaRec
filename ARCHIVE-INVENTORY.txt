@@ -55,6 +55,7 @@ compat/update-matrix.py
 compat/upstream-routes.tsv
 compat/verification-0.10.1.md
 compat/verification-0.10.6.md
+compat/verification-0.10.7.md
 compat/verification-0.10.md
 compat/verification-0.4.md
 compat/verification-0.5.md
@@ -63,10 +64,12 @@ compat/verification-0.7.md
 compat/verification-0.8.md
 compat/verification-0.9.md
 compat/whitelisted-emojis.json
+config/local-http.env.example
 config/server.env.example
 docs/API-AUDIT.md
 docs/BACKUP.md
 docs/INSTALL.md
+docs/NETWORK.md
 docs/UPGRADE.md
 docs/verification-0.10.2.md
 docs/verification-0.10.3.md
@@ -87,6 +90,7 @@ packaging/client/LICENSE
 packaging/client/apply-overlay.sh
 packaging/client/net.rec.plugin.cfg.example
 packaging/client/recflare-20230414.patch
+packaging/cloudflared.yml.example
 packaging/install-alpine.sh
 packaging/kromarec.confd
 packaging/kromarec.initd
@@ -113,6 +117,7 @@ src/bootstrap.rs
 src/catalogue.rs
 src/live.rs
 src/main.rs
+src/network.rs
 src/notify.rs
 src/photon_gate.rs
 src/presence.rs
@@ -128,6 +133,7 @@ tools/https_preflight.py
 tools/https_proxy_smoke.py
 tools/luxon_smoke.py
 tools/memory_rss.py
+tools/network_test.py
 tools/release_checks.py
 tools/rooms_smoke.py
 tools/route_audit.py

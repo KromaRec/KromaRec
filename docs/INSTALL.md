@@ -2,6 +2,8 @@
 
 Extract into a fresh trusted directory and run `sha256sum -c SHA256SUMS`. For existing installations follow [UPGRADE](UPGRADE.md). The package provides the static PIE musl backend in bin/kromarec and the glibc build in bin/kromarec-x86_64-linux-gnu.
 
+Choose [direct local HTTP or external HTTPS](NETWORK.md) before starting. The OpenRC installation below uses the HTTPS proxy example by default.
+
 For manual use follow [CONFIGURATION](../CONFIGURATION.md) then run `./bin/kromarec`. The current directory must be the one used for relative settings. Run a single backend instance.
 
 ## Alpine and OpenRC

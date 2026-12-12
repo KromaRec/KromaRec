@@ -80,6 +80,7 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
         env = {**os.environ, "KROMAREC_BIND": f"127.0.0.1:{port}", "KROMAREC_DOMAIN": "rec.test",
                "KROMAREC_ASSETS": str(ROOT / "assets"), "KROMAREC_DB": str(db_path),
                "KROMAREC_JWT_SECRET": SECRET, "KROMAREC_PASSWORD_SIGNUP": "true",
+               "KROMAREC_NETWORK_MODE": "local-http",
                "KROMAREC_PHOTON_REALTIME_APP_ID": APP,
                "KROMAREC_PHOTON_VOICE_APP_ID": "integration-test-voice", "KROMAREC_PHOTON_REGION": "eu"}
 

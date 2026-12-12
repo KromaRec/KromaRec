@@ -22,7 +22,7 @@ for d in /var/lib/kromarec /var/log/kromarec; do
 done
 install -d -m 0755 /usr/local/bin /usr/local/share/kromarec /etc/init.d /etc/conf.d
 if ! test -d /etc/kromarec; then install -d -m 0750 -g kromarec /etc/kromarec; fi
-install -m 0644 config/server.env.example packaging/Caddyfile.example /usr/local/share/kromarec/
+install -m 0644 config/server.env.example config/local-http.env.example packaging/cloudflared.yml.example packaging/Caddyfile.example /usr/local/share/kromarec/
 install -m 0644 packaging/luxon.config.example.yml /usr/local/share/kromarec/
 install -d -m 0755 /usr/local/share/kromarec/assets /usr/local/share/kromarec/assets/config
 for src in assets/config/* assets/loading-screen-tip-data.json; do

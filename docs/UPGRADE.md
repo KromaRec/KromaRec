@@ -1,4 +1,8 @@
-# Upgrade and rollback from 0.10.5
+# Upgrade and rollback to 0.10.7
+
+From 0.10.6 EU, SQLite stays at schema 11. Use steps 1–4 below. Review [network mode](NETWORK.md) before switching. Replace wildcard binds with loopback. Keep the existing environment, database and secrets. For rollback to 0.10.6 stop both processes, restore the verified original binary and original protected configuration, keep the current schema 11 database and start KromaRec before Luxon. Database snapshot recovery below is only for an incompatible schema or data loss.
+
+## From 0.10.5
 
 The first configured start migrates SQLite from 10 to 11 in one transaction. Migration 011 adds two image key columns with legacy defaults. Existing avatars, outfits and rooms remain in the same tables. The older binary cannot open schema 11.
 

@@ -226,14 +226,19 @@ pub fn backup(path: &Path) -> Result<()> {
     println!("Verified schema {version} backup {}", dir.display());
     Ok(())
 }
-fn probe(addr: SocketAddr, host: &str) -> Result<String> {
+fn probe(addr: SocketAddr, host: &str, scheme: &str) -> Result<String> {
     let t = Duration::from_secs(2);
     let mut socket = TcpStream::connect_timeout(&addr, t)?;
     socket.set_read_timeout(Some(t))?;
     socket.set_write_timeout(Some(t))?;
+    let proto = if scheme == "https" {
+        "X-Forwarded-Proto: https\r\n"
+    } else {
+        ""
+    };
     write!(
         socket,
-        "GET /kromarec/status HTTP/1.0\r\nHost: {host}\r\nConnection: close\r\n\r\n"
+        "GET /kromarec/status HTTP/1.0\r\nHost: {host}\r\n{proto}Connection: close\r\n\r\n"
     )?;
     let mut data = String::new();
     socket.take(8192).read_to_string(&mut data)?;
@@ -256,8 +261,9 @@ pub fn diagnose(
     host: &str,
     path: &Path,
     gate: Option<SocketAddr>,
+    network: crate::network::Network,
 ) -> Result<()> {
-    let running = probe(addr, host);
+    let running = probe(addr, host, network.scheme);
     match &running {
         Ok(version) => println!("running KromaRec {version} at {addr}"),
         Err(_) => eprintln!("KromaRec unavailable or unexpected HTTP service at {addr}"),
@@ -279,7 +285,10 @@ pub fn diagnose(
         } else {
             eprintln!("Photon gate disabled")
         }
-        for (proto, ports) in [("tcp", &[443u16][..]), ("udp", &[5058, 5055, 5056][..])] {
+        for (proto, ports) in [
+            ("tcp", &[network.port][..]),
+            ("udp", &[5058, 5055, 5056][..]),
+        ] {
             let rows: Vec<_> = [proto, &format!("{proto}6")]
                 .iter()
                 .filter_map(|p| fs::read_to_string(format!("/proc/net/{p}")).ok())
@@ -296,7 +305,11 @@ pub fn diagnose(
                 println!("{proto}/{p} local socket observed={bound}");
             }
         }
-        println!("Check DNS and trusted HTTPS from Windows: https://{host}/");
+        println!(
+            "Check DNS and connectivity from Windows: {}://{host}{}/",
+            network.scheme,
+            network.suffix()
+        );
         db?;
     }
     running

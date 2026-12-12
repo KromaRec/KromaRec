@@ -1,5 +1,7 @@
 # LAN, Tailscale and startup diagnostics
 
+The following instructions cover HTTPS. For HTTP development or another proxy see [Networking](docs/NETWORK.md).
+
 For server1 at 192.168.1.219 use private DNS mapping rec.test and *.rec.test to that address. Windows hosts files need individual names including ns.rec.test and the 33 advertised origins. For Tailscale, use private split DNS pointing to a reachable tailnet address, or a private subnet route for the LAN. Advertise a Photon address reachable from every client. Allow only the authorized LAN or tailnet peers on TCP 443 and UDP 5058, 5055 and 5056. Keep TCP 8080 and 8081 on loopback. Public forwarding is unnecessary.
 
 Review packaging/Caddyfile.example and merge the site into your existing Caddy configuration. Validate it with `doas caddy validate --config /etc/caddy/Caddyfile` before reloading. A wildcard covers one DNS label. Keep the original Host and WebSocket upgrade. Install the verified public root certificate of your own Caddy authority in the client trust store after checking its fingerprint out of band. Its private key belongs only on the server.
