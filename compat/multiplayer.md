@@ -24,7 +24,7 @@ The first observed Windows blocker is the discovery TLS certificate verifier. Se
 5. Copy `packaging/luxon.config.example.yml` to `config.yml` in Luxon's
    working directory. Advertise the server's client-reachable IP on UDP
    ports **5058** (Name), **5055** (Master), and **5056** (Game). Keep the
-   region `us` consistent in both configs. Permit UDP only from your
+   region `eu` consistent in both configs. Permit UDP only from your
    private test network. Use a trusted VPN when crossing untrusted networks.
    The wire harness intentionally uses plaintext Photon parameters in
    loopback tests. Encryption behavior of the game client remains untested.
@@ -55,7 +55,7 @@ rc-service kromarec stop
    `471710`, depot `471711`, manifest `6426603215211043630`. Obtain the
    depot using an account that has access. Install BepInEx 6.0.0-pre.2
    IL2CPP and start the game once to generate `BepInEx/interop`.
-2. Use the version-matched **KromaRec-Patch 0.3.x** build instructions and
+2. Use the version-matched **KromaRec-Patch 0.5.4** build instructions and
    generated interop for this exact game installation. Install one redirect
    plugin. Keep the original device, anti-cheat, integrity and certificate
    checks active. The older source overlay in this backend is historical.
@@ -66,7 +66,8 @@ rc-service kromarec stop
    parameter 216. Only the game can confirm the binding and encryption.
 3. On each client, configure `net.kromarec.patch.cfg` with your actual
    `Backend.BaseUrl`, exact `Backend.MatchUrl`, and the same Realtime
-   UUID, Photon NameServer address, UDP port, and region as the server.
+   UUID as the server. For this LAN set NameServerHost = 192.168.1.219,
+   NameServerPort = 5058 and Region = eu.
    Install the HTTPS CA in the client trust store. Run the preflight from
    the client-side machine before launching the game:
 

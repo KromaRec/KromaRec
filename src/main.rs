@@ -488,6 +488,7 @@ async fn run(options: admin::Options) -> admin::Result<()> {
     let mut config: serde_json::Value =
         serde_json::from_str(include_str!("../compat/api-config-v2.json"))?;
     let www = overrides.get("www").map_or("www", String::as_str);
+    config["PhotonConfig"]["CloudRegion"] = json!(photon.region);
     config["ShareBaseUrl"] = json!(format!("https://{www}.{domain}{suffix}/{{0}}"));
     let ns = overrides.get("ns").map_or("ns", String::as_str);
     if matches!(options.cmd.as_str(), "doctor" | "status") {

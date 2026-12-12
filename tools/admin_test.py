@@ -119,7 +119,7 @@ KROMAREC_QOS_ADDR=192.168.1.219:50000
         assert "running KromaRec 0.10.6" in cli("status")
         assert "integrity OK" in cli("doctor")
         assert request("ns","/")["API"]=="https://api.rec.test:8443"
-        assert request("match","/player/qos")==[{"id":"us","address":"192.168.1.219:50000"}]
+        assert request("match","/player/qos")==[{"id":"eu","address":"192.168.1.219:50000"}]
         request("match","/player/qos","POST",status=405)
         request("ns","/kromarec/status","POST",status=405)
         password=secrets.token_hex(14)

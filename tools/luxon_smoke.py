@@ -215,7 +215,7 @@ def enter(name_port, user, room, app, ticket=None, reject_join=False,
         if ticket:
             # The signed subject replaces the untrusted UserId field.
             assert reply[225] == user
-            assert regions["us"] == reply[230]
+            assert regions["eu"] == reply[230]
         name.handoff()
         master = Peer(endpoint(reply[230]))
         with_peers.append(master)

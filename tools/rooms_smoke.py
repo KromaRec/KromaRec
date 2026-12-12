@@ -81,7 +81,7 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
                "KROMAREC_ASSETS": str(ROOT / "assets"), "KROMAREC_DB": str(db_path),
                "KROMAREC_JWT_SECRET": SECRET, "KROMAREC_PASSWORD_SIGNUP": "true",
                "KROMAREC_PHOTON_REALTIME_APP_ID": APP,
-               "KROMAREC_PHOTON_VOICE_APP_ID": "integration-test-voice", "KROMAREC_PHOTON_REGION": "us"}
+               "KROMAREC_PHOTON_VOICE_APP_ID": "integration-test-voice", "KROMAREC_PHOTON_REGION": "eu"}
 
         if secure_luxon:
             import secrets
@@ -174,6 +174,9 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
                 finally:
                     for sock in udp: sock.close()
                 config = (ROOT / "packaging/luxon.config.example.yml").read_text()
+                for advertised in (5058, 5055, 5056):
+                    assert f"external_address: 192.168.1.219:{advertised}" in config
+                config = config.replace("192.168.1.219:", "127.0.0.1:")
                 if load_players == 50:
                     config = config.replace("MaxConnections: 32","MaxConnections: 96")
                 config = re.sub(r"505[568]",lambda m:str(ports[{"5058":0,"5055":1,"5056":2}[m[0]]]),config)
@@ -215,7 +218,7 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
                 assert db.execute("PRAGMA user_version").fetchone() == (11,)
                 assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
                 assert db.execute("PRAGMA foreign_key_check").fetchall() == []
-            request("api", "/api/config/v2?access_token=redact-query")
+            assert request("api", "/api/config/v2?access_token=redact-query")["PhotonConfig"]["CloudRegion"] == "eu"
             request("api", "/sensitive-dynamic-path", expected=404)
             request("api", "/api/config/v2", "SECRET-METHOD", expected=404)
             request("api", "/api/PlayerReporting/v1/deviceId", "POST",
@@ -308,7 +311,7 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
             tickets = []
             for player, token in ((a_id,a),(b_id,b)):
                 info = request("match", "/player/connection-info", token=token)["value"]
-                assert info["photonRoomId"] == first["photonRoomId"] and info["photonRegion"] == "us"
+                assert info["photonRoomId"] == first["photonRoomId"] and info["photonRegion"] == "eu"
                 assert info["photonRealtimeAppId"] == APP
                 tickets.append(info["photonAuthToken"])
                 signed, signature = info["photonAuthToken"].rsplit(".", 1)

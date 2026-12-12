@@ -34,7 +34,7 @@ impl Photon {
         let region = value("KROMAREC_PHOTON_REGION");
         Self {
             region: if region.is_empty() {
-                "us".into()
+                "eu".into()
             } else {
                 region
             },

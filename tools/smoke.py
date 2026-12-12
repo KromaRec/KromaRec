@@ -53,6 +53,7 @@ def smoke(binary, work, schema=11, observe=None):
     process = subprocess.Popen([binary], env={
         **os.environ,
         "KROMAREC_DOMAIN": "rec.test",
+        "KROMAREC_PHOTON_REGION": "us",
         "KROMAREC_SUBDOMAINS": '{"playersettings":"settings","discovery":"browse","ai":"assistant","www":"web"}',
         "KROMAREC_BIND": f"127.0.0.1:{port}",
         "KROMAREC_ASSETS": str(assets),
@@ -84,6 +85,7 @@ def smoke(binary, work, schema=11, observe=None):
         assert request("browse", "/", "POST")[0] == 404
         assert json.loads(request("assistant", "/")[2]) == {"service": "ai", "status": "ok"}
         assert json.loads(request("api", "/api/config/v2")[2])["ShareBaseUrl"] == "https://web.rec.test/{0}"
+        assert json.loads(request("api", "/api/config/v2")[2])["PhotonConfig"]["CloudRegion"] == "us"  # explicit override
 
         assert json.loads(request("", "/")[2])["PlayerSettings"] == "https://settings.rec.test"
         assert json.loads(request("api", "/api/versioncheck/v4?v=20230414.01")[2])["VersionStatus"] == 0

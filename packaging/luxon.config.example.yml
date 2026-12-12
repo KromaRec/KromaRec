@@ -1,19 +1,18 @@
 # Luxon 1.5. Copy to config.yml beside the launch working directory.
-# Loopback advertised addresses are for the protocol test. For two physical machines,
-# replace the advertised IPs with the host's client-reachable IP,
-# and restrict UDP access to your two test machines or private network.
+# Change all three advertised addresses together for a different LAN host.
+# Restrict UDP access to trusted clients.
 Servers:
   NameServer:
     - port: 5058
-      external_address: 127.0.0.1:5058
+      external_address: 192.168.1.219:5058
   MasterServer:
     - port: 5055
-      external_address: 127.0.0.1:5055
+      external_address: 192.168.1.219:5055
   GameServer:
     - port: 5056
-      external_address: 127.0.0.1:5056
+      external_address: 192.168.1.219:5056
 Regions:
-  - us
+  - eu
 EnableIPv6: false
 MaxConnections: 32
 HTTP:

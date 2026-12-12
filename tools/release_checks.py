@@ -19,7 +19,7 @@ def startup(binary):
 
 def routes(request, account):
     for path in ("/player/photonregionpings", "/player/gameserverregionpings"):
-        status, _, data = request("match", path, "PUT", '{"us":10}', **{"Content-Type":"application/json"})
+        status, _, data = request("match", path, "PUT", '{"eu":10}', **{"Content-Type":"application/json"})
         assert (status, data) == (200, b"")
         assert request("match", path)[0] == 401
     data = json.loads(request("accounts", "/account/bulk?id=2,2&id=99")[2])

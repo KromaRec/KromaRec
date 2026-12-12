@@ -1,5 +1,16 @@
 # KromaRec 0.10.6 development handoff
 
+## Photon defaults for this and all future releases
+
+Keep Europe (`eu`) as the permanent default. Use `KROMAREC_PHOTON_REGION=eu`,
+Luxon 1.5 `Regions: [eu]` and KromaRec-Patch 0.5.4 `Region = eu` together.
+The local client uses `NameServerHost = 192.168.1.219` and `NameServerPort = 5058`.
+For a different LAN address, edit all three Luxon `external_address` entries
+(UDP 5058, 5055, 5056) and the client host. Keep Photon Gate on 127.0.0.1:8081.
+Existing explicit settings take precedence. Edit only the relevant lines in
+server.env and config.yml, then restart KromaRec followed by Luxon.
+Keep the existing RealtimeAppId, database and secrets unchanged.
+
 The authoritative source was the verified 0.10.5 delivery with ZIP SHA-256 636b58da118fdf7e85bb00b071f5addf5835f43a98b1ed0715646fb266256fd8. The new package contains source, migration 011, deployment scripts and both rebuilt backends. Compare changes in MODIFIED-FILES.txt. The patched Luxon 1.5 glibc executable matches the previous distribution. Its build recipe and licenses are in packaging/luxon. The only Cargo feature addition is backup on the existing bundled rusqlite dependency.
 
 ## Next acceptance steps

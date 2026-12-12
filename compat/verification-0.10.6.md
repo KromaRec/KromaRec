@@ -1,3 +1,31 @@
+# 0.10.6 EU addendum · 12 December 2026
+
+PASS · Rebuilt musl static PIE and glibc x86_64 with Cargo release --locked.
+PASS · Default QoS eu, explicit US override for /api/config/v2, EU matchmaking.
+PASS · Unmodified delivery YAML on loopback UDP 5058 returned eu → 192.168.1.219:5055.
+PASS · Patch 0.5.4 EU configuration matches host, port, region and RealtimeAppId.
+The secure synthetic suite used temporary loopback ports and addresses.
+Luxon 1.5 binary unchanged. No database or secret changes. Use this archive's SHA256SUMS.
+NOT TESTED · Windows gameplay and physical LAN connectivity.
+
+```text
+PASS | config, CLI, status, backup/restore, images, v2, QoS, revocation and 300 reconnects
+two wire peers | KromaRec 4224 KiB | Luxon 3740 KiB | combined 7964 KiB
+PASS | Luxon discovery and Name → Master → Game, bidirectional events, leave, disconnect and rejoin
+15 bidirectional exchanges in 15.00s | CPU seconds: KromaRec 0.020, Luxon 0.020
+PASS | live password/logout/ban eviction, observer continuity and fresh admission
+PASS | Luxon rejects invalid, expired, banned and unauthorized joins at the network boundary
+PASS | Luxon discovery and Name → Master → Game, bidirectional events, leave, disconnect and rejoin
+PASS | Orientation and dorm wire admission; 10 actors in room 2, 900 deliveries in 10.170s | RSS KiB 4196/5100 | CPU seconds 0.000/0.010
+Instance sizes [10]
+VmHWM:	   23548 kB
+VmHWM:	    5100 kB
+PASS | active room deletion, stalled backend and clean shutdown disconnect Game peer
+PASS | rooms, migration, session allocation, privacy, SignalR, restart | idle 3952 KiB | after joins with SignalR open 4112 KiB
+```
+
+---
+
 # KromaRec 0.10.6 verification · 6 December 2026
 
 **Native Rec Room 20230414 multiplayer compatibility remains unverified.** This is a Linux backend and protocol build. No production installation was modified.

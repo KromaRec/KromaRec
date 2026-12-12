@@ -379,7 +379,7 @@
 		{ "Key": "Gift.XP", "Value": "0.5" }
 	],
 	"PhotonConfig": {
-		"CloudRegion": "us",
+		"CloudRegion": "eu",
 		"CrcCheckEnabled": false,
 		"EnableServerTracingAfterDisconnect": false
 	},
