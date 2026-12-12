@@ -134,7 +134,7 @@ api	GET	/api/playerevents/v1/tagfilters	apps/api/src/routes/events.ts	496	not ye
 api	GET	/api/playerevents/v1/all/:playerId{[0-9]+}	apps/api/src/routes/events.ts	463	not yet implemented	
 api	GET	/api/playerevents/v1/all	apps/api/src/routes/events.ts	431	not yet implemented	
 api	GET	/api/playerevents/v1	apps/api/src/routes/events.ts	406	not yet implemented	
-api	POST	/api/gamesight/event	apps/api/src/routes/gameplay.ts	311	not yet implemented	
+api	POST	/api/gamesight/event	apps/api/src/routes/gameplay.ts	311	implemented but awaiting client verification	Empty 200, no telemetry collection
 api	GET	/api/announcement/v1/get	apps/api/src/routes/gameplay.ts	299	not yet implemented	
 api	GET	/api/CircuitChipLists/:list	apps/api/src/routes/gameplay.ts	280	not yet implemented	
 api	GET	/api/communityboard/v2/current	apps/api/src/routes/gameplay.ts	259	not yet implemented	

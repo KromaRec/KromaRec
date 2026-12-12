@@ -1,3 +1,10 @@
+# KromaRec 0.10.8 · 2026-12-12
+
+- POST /api/gamesight/event on API accepts and discards events, replying with an empty HTTP 200. Bounded streaming discard preserves keep-alive. The local safety limits are 1 MiB and five seconds.
+- Added fixed Gamesight and Amplitude startup labels and precise local-http configuration errors.
+- Split isolated LAN and loopback examples. Kept EU, external HTTPS, SQLite 11, RealtimeAppId and private gate behavior unchanged.
+- See [verification](compat/verification-0.10.8.md) for managed Patch 0.5.6 checks and remaining native tests.
+
 # KromaRec 0.10.7 · 2026-12-12
 
 - Direct local HTTP/WS with a loopback default and optional single private test PC. Generate all service URLs and ShareBaseUrl from the configured mode.

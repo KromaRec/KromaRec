@@ -1,4 +1,4 @@
-# Networking in 0.10.7
+# Networking in 0.10.8
 
 ## Direct HTTP and WS for isolated tests
 
@@ -23,7 +23,7 @@ Run from the package root on a test host with ports 8080 and 8081 free.
       KROMAREC_PHOTON_GATE_KEY=*) printf 'KROMAREC_PHOTON_GATE_KEY=%s\n' "$key" ;;
       *) printf '%s\n' "$line" ;;
     esac
-  done <config/local-http.env.example >local.env
+  done <config/loopback.env.example >local.env
   ./bin/kromarec check-config --config ./local.env
   exec ./bin/kromarec start --config ./local.env
 )
@@ -33,15 +33,34 @@ In another terminal run `curl --noproxy '*' -H 'Host: ns.rec.test' http://127.0.
 Expect 33 HTTP origins. Use ws://notify.rec.test:8080/hub/v1 for SignalR.
 Signup is off by default. Allow temporary signup only in this isolated test environment.
 
-For a separate HTTP test PC, stop the test process and set KROMAREC_BIND=192.168.1.219:8080
-and KROMAREC_HTTP_CLIENT to the actual single RFC1918 IPv4 address of the PC in local.env.
-Restart using the last start command only. The server also allows its own IP for diagnostics.
-Restrict TCP 8080 to that PC at the firewall. Use private DNS for rec.test and *.rec.test,
-including ns and all 33 origins. Never forward this port or attach a tunnel to this mode.
-HTTP requests with standard proxy forwarding headers are refused. IP filtering does not encrypt traffic.
+For the isolated LAN install use config/local-http.env.example in place of
+config/loopback.env.example above. Run from /home/server/KromaRec and ensure
+development.sqlite3 is a fresh disposable database. Do not overwrite any existing
+configuration or copy production credentials. The example uses these values.
 
-KromaRec-Patch 0.5.4 EU still checks for HTTPS origins. Use HTTPS for that client.
-Direct HTTP support covers compatible test tools and does not change Windows validation.
+```ini
+KROMAREC_NETWORK_MODE=local-http
+KROMAREC_DOMAIN=rec.test
+KROMAREC_BIND=192.168.1.219:8080
+KROMAREC_HTTP_CLIENT=192.168.1.206
+KROMAREC_DB=/home/server/KromaRec/development.sqlite3
+KROMAREC_ASSETS=/home/server/KromaRec/assets
+KROMAREC_PHOTON_REGION=eu
+KROMAREC_PHOTON_GATE_ADDR=127.0.0.1:8081
+```
+
+Restrict TCP 8080 at the firewall to that one PC. Local diagnostics can use the
+server's own IP. Never forward port 8080 or expose the gate. Use private DNS
+for ns.rec.test and the 33 origins. From the test PC check
+`curl.exe --noproxy "*" http://ns.rec.test:8080/`. On loopback omit KROMAREC_HTTP_CLIENT.
+
+Patch 0.5.6 ships with HTTPS by default. For this isolated test only set
+`BaseUrl = http://ns.rec.test:8080` under Backend and leave MatchUrl empty.
+Keep DisableTelemetry enabled. Use the normal authorized startup sequence.
+Set KROMAREC_TRACE_STARTUP=true temporarily on the backend to record fixed
+labels (gameconfigs, amplitude, gamesight) and statuses. Disable after testing.
+An absent trace can mean a failure before HTTP. Capture the first sanitized
+client error and time. Managed tests cannot prove native request construction.
 
 ## HTTPS and WSS for clients
 

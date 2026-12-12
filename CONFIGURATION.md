@@ -1,4 +1,4 @@
-# Configuration in 0.10.7
+# Configuration in 0.10.8
 
 Start with `kromarec` or `kromarec start`. One file is read. An explicit `--config FILE` wins and must exist. Otherwise the first existing file wins in this order.
 
@@ -64,7 +64,7 @@ For a new system installation use the installed example and the same two-secret 
 ## Photon defaults for this and all future releases
 
 Keep Europe (`eu`) as the permanent default. Use `KROMAREC_PHOTON_REGION=eu`,
-Luxon 1.5 `Regions: [eu]` and KromaRec-Patch 0.5.4 `Region = eu` together.
+Luxon 1.5 `Regions: [eu]` and KromaRec-Patch 0.5.6 `Region = eu` together.
 The local client uses `NameServerHost = 192.168.1.219` and `NameServerPort = 5058`.
 For a different LAN address, edit all three Luxon `external_address` entries
 (UDP 5058, 5055, 5056) and the client host. Keep Photon Gate on 127.0.0.1:8081.

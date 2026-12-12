@@ -55,7 +55,7 @@ rc-service kromarec stop
    `471710`, depot `471711`, manifest `6426603215211043630`. Obtain the
    depot using an account that has access. Install BepInEx 6.0.0-pre.2
    IL2CPP and start the game once to generate `BepInEx/interop`.
-2. Use the version-matched **KromaRec-Patch 0.5.4** build instructions and
+2. Use the version-matched **KromaRec-Patch 0.5.6** build instructions and
    generated interop for this exact game installation. Install one redirect
    plugin. Keep the original device, anti-cheat, integrity and certificate
    checks active. The older source overlay in this backend is historical.

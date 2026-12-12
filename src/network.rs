@@ -20,15 +20,22 @@ impl Network {
             Some("local-http") => {
                 let client = match (bind.ip(), peer) {
                     (ip, None) if ip.is_loopback() => None,
+                    (ip, Some(_)) if ip.is_loopback() => {
+                        return Err("local-http on loopback: remove KROMAREC_HTTP_CLIENT".into());
+                    }
+                    (IpAddr::V4(ip), None) if ip.is_private() => {
+                        return Err("local-http on LAN: set KROMAREC_HTTP_CLIENT to the test PC's private IPv4 address".into());
+                    }
                     (IpAddr::V4(ip), Some(value)) if ip.is_private() => {
-                        let remote = value.parse::<std::net::Ipv4Addr>()?;
+                        let remote = value.parse::<std::net::Ipv4Addr>()
+                            .map_err(|_| "local-http: KROMAREC_HTTP_CLIENT must be one private IPv4 address without a port")?;
                         if !remote.is_private() || remote == ip {
-                            return Err("expected a separate private HTTP client IP".into());
+                            return Err("local-http: KROMAREC_HTTP_CLIENT must be private and different from KROMAREC_BIND".into());
                         }
                         Some(IpAddr::V4(remote))
                     }
                     _ => return Err(
-                        "local-http requires loopback or private IPv4 with KROMAREC_HTTP_CLIENT"
+                        "local-http: KROMAREC_BIND must use loopback or a specific private IPv4 address"
                             .into(),
                     ),
                 };
@@ -47,7 +54,7 @@ impl Network {
                     .ok_or("invalid KROMAREC_HTTPS_PORT")?;
                 ("https", port, None)
             }
-            _ => return Err("expected local-http or https-proxy".into()),
+            _ => return Err("KROMAREC_NETWORK_MODE must be local-http or https-proxy".into()),
         };
         Ok(Self {
             scheme,

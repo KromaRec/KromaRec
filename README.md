@@ -23,7 +23,7 @@
 
 <hr>
 
-**0.10.7 Linux build** · [Installation](docs/INSTALL.md) · [Upgrade and rollback](docs/UPGRADE.md) · [Verification](compat/verification-0.10.7.md)
+**0.10.8 Linux build** · [Installation](docs/INSTALL.md) · [Upgrade and rollback](docs/UPGRADE.md) · [Verification](compat/verification-0.10.8.md)
 
 
 ## Quick start

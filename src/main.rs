@@ -269,6 +269,9 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
                 None => StatusCode::UNAUTHORIZED.into_response(),
             }
         }
+        ("api", &Method::POST, "/api/gamesight/event" | "/api/gamesight/event/") => {
+            bootstrap::gamesight(request.into_body()).await.into_response()
+        }
         ("api" | "accounts", _, _) => bootstrap::serve(&app, service, verb, request.uri()),
         ("cdn", &Method::GET, _) => assets::serve(&app.assets, request, head).await,
         _ => not_found(),

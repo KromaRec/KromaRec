@@ -20,19 +20,26 @@ with tempfile.TemporaryDirectory() as tmp:
                KROMAREC_JWT_SECRET=secrets.token_hex(32), KROMAREC_BIND=f"127.0.0.1:{port}",
                KROMAREC_DOMAIN="rec.test", KROMAREC_HTTPS_PORT="9443")
 
-    def check(mode, ip, ok=False, client=None):
+    def check(mode, ip, ok=False, client=None, error=None):
         opts = dict(env, KROMAREC_NETWORK_MODE=mode, KROMAREC_BIND=ip+":8080")
         if client:
             opts["KROMAREC_HTTP_CLIENT"] = client
         result = subprocess.run([binary, "check-config"], env=opts, cwd=tmp,
                                 capture_output=True, timeout=5)
+        if error:
+            assert error in result.stderr
         assert (result.returncode == 0) == ok, (mode, ip, client)
 
     for mode in ("local-http","https-proxy"):
         for ip in ("0.0.0.0", "[::]", "203.0.113.1", "192.168.1.219"):
             check(mode, ip)
     check("unknown","127.0.0.1")
-    check("local-http","192.168.1.219",True,"192.168.1.20")
+    check("local-https","127.0.0.1",error=b"local-http or https-proxy")
+    check("local-http","192.168.1.219",error=b"set KROMAREC_HTTP_CLIENT")
+    check("local-http","127.0.0.1",False,"192.168.1.206",b"remove KROMAREC_HTTP_CLIENT")
+    check("local-http","192.168.1.219",False,"192.168.1.219",b"different from")
+    check("local-http","192.168.1.219",False,"invalid",b"without a port")
+    check("local-http","192.168.1.219",True,"192.168.1.206")
     check("local-http","192.168.1.219",False,"203.0.113.2")
     check("https-proxy","192.168.1.219",False,"192.168.1.20")
     assert not (work/"db").exists()

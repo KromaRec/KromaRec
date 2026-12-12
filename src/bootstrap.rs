@@ -7,6 +7,32 @@ pub fn supported_version(value: &str) -> bool {
     value.len() <= 32 && value.split('.').next() == Some("20230414")
 }
 
+/// RecFlare gameplay.ts:311. Drain without parsing or keeping events so HTTP/1
+/// can reuse the connection. Bound both chunked uploads and stalled senders.
+pub async fn gamesight(mut body: axum::body::Body) -> StatusCode {
+    use axum::body::HttpBody;
+    use std::{future::poll_fn, pin::Pin, time::Duration};
+
+    let discard = async {
+        let mut remaining = 1024 * 1024usize;
+        while let Some(frame) = poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await {
+            let Ok(frame) = frame else {
+                return StatusCode::BAD_REQUEST;
+            };
+            if let Some(data) = frame.data_ref() {
+                let Some(left) = remaining.checked_sub(data.len()) else {
+                    return StatusCode::PAYLOAD_TOO_LARGE;
+                };
+                remaining = left;
+            }
+        }
+        StatusCode::OK
+    };
+    tokio::time::timeout(Duration::from_secs(5), discard)
+        .await
+        .unwrap_or(StatusCode::REQUEST_TIMEOUT)
+}
+
 pub fn serve(app: &crate::App, service: &str, method: &Method, uri: &Uri) -> Response {
     let path = uri.path();
     let body = match (service, method, path) {
@@ -56,6 +82,8 @@ pub fn trace_label(service: &str, path: &str) -> (&'static str, &'static str) {
         ("api", "/api/versioncheck/v4" | "/api/versioncheck/islandedversions") => {
             ("api", "versioncheck")
         }
+        ("api", "/api/gamesight/event" | "/api/gamesight/event/") => ("api", "gamesight"),
+        ("api", "/api/config/v1/amplitude") => ("api", "amplitude"),
         ("api", "/api/config/v2") => ("api", "config"),
         ("api", "/api/gameconfigs/v1/all") => ("api", "gameconfigs"),
         ("api", "/api/PlayerReporting/v1/deviceId" | "/PlayerReporting/v1/deviceId") => {
