@@ -15,7 +15,7 @@ Run as the service account, from the deployment working directory. Use the same 
 
 ## Launcher contract
 
-At the configured ns origin, GET / returns 33 named service URLs using the configured scheme. GET /kromarec/status is a public KromaRec extension with service, version, client and database-enabled boolean. Status reveals no credentials or private database paths. GET on the API origin at /api/versioncheck/v4?v=20230414 returns VersionStatus 0 for the supported build. For HTTPS check certificate trust on each origin.
+At the configured ns origin, GET / returns 33 named service URLs by default or 36 with the recflare comparison profile using the configured scheme. GET /kromarec/status is a public KromaRec extension with service, version, client and database-enabled boolean. Status reveals no credentials or private database paths. GET on the API origin at /api/versioncheck/v4?v=20230414 returns VersionStatus 0 for the supported build. For HTTPS check certificate trust on each origin.
 
 Use Auth POST /connect/token with form fields grant_type=password, account_id and password or grant_type=refresh_token and refresh_token. Rotate the stored refresh token after each successful grant. Accounts GET /account/me takes Authorization Bearer and returns accountId. Matchmaking GET /player/connection-info requires the same identity and supplies value.photonAuthToken, photonRealtimeAppId and photonRegion. Keep credentials out of URLs, screenshots and diagnostic logs. A revoked account cannot use an earlier access token to request a ticket.
 

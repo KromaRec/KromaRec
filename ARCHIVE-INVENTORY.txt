@@ -13,10 +13,12 @@ CONFIGURATION.md
 Cargo.lock
 Cargo.toml
 DEVELOPMENT-HANDOFF.md
+DISCOVERY-PROTOCOL.md
 LICENSE
 MODIFIED-FILES.txt
 PERFORMANCE.md
 README.md
+RECNET-COMPATIBILITY.md
 SHA256SUMS
 TROUBLESHOOTING.md
 assets/config/1b057e6e-979d-4f30-8856-a386f77c90da
@@ -40,6 +42,7 @@ compat/catalogue/sections.json
 compat/gameconfigs-v1-all.json
 compat/multiplayer.md
 compat/native-client-0.10.4.md
+compat/recflare-ns-0.0.10.json
 compat/route-status.tsv
 compat/routes-0.10.4.json
 compat/routes-0.10.4.md
@@ -57,6 +60,7 @@ compat/verification-0.10.1.md
 compat/verification-0.10.6.md
 compat/verification-0.10.7.md
 compat/verification-0.10.8.md
+compat/verification-0.10.9.md
 compat/verification-0.10.md
 compat/verification-0.4.md
 compat/verification-0.5.md
@@ -127,10 +131,12 @@ src/rooms.rs
 src/sessions.rs
 src/settings.rs
 src/social.rs
+tools/DiscoveryConsumer.cs
 tools/admin_test.py
 tools/bench.py
 tools/catalogue_checks.py
 tools/compare.py
+tools/discovery_test.py
 tools/https_preflight.py
 tools/https_proxy_smoke.py
 tools/luxon_smoke.py

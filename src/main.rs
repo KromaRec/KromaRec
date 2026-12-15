@@ -58,6 +58,9 @@ fn not_found() -> Response {
 
 async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Response {
     if !app.network.allows(request.headers()) {
+        if app.trace_startup {
+            eprintln!("startup network rejected-forwarding 403");
+        }
         return StatusCode::FORBIDDEN.into_response();
     }
     let authority = request.headers().get(header::HOST).and_then(|value| {
@@ -67,6 +70,14 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
             .parse::<axum::http::uri::Authority>()
             .ok()
     });
+    if authority.as_ref().is_none_or(|a| a.as_str().contains('@'))
+        || request.headers().get_all(header::HOST).iter().count() != 1
+    {
+        if app.trace_startup {
+            eprintln!("startup network invalid-host 400");
+        }
+        return StatusCode::BAD_REQUEST.into_response();
+    }
     let host = authority.as_ref().map(|a| a.host().to_ascii_lowercase());
     let host = host.as_deref().unwrap_or_default();
     let service = if host == app.domain {
@@ -77,6 +88,9 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
     {
         subdomain
     } else {
+        if app.trace_startup {
+            eprintln!("startup network wrong-domain 404");
+        }
         return not_found();
     };
     let service = if service.is_empty() {
@@ -84,8 +98,15 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
     } else if let Some(value) = app.aliases.get(service) {
         value.as_str()
     } else {
+        if app.trace_startup {
+            eprintln!("startup network unknown-service 404");
+        }
         return not_found();
     };
+    // Reference directory entries only. Never dispatch or log analytics uploads.
+    if matches!(service, "gamelogs" | "datacollection" | "bugreporting") {
+        return not_found();
+    }
     let method = request.method().clone();
     let head = method == Method::HEAD;
     let verb = if head { &Method::GET } else { &method };
@@ -96,7 +117,11 @@ async fn dispatch(State(app): State<Arc<App>>, request: Request<Body>) -> Respon
     let mut response = match (service, verb, path) {
         ("ns",&Method::GET,"/kromarec/status")=>json_body(StatusCode::OK, json!({"service":"kromarec","version":env!("CARGO_PKG_VERSION"),"client":"20230414","database":app.settings.is_some()}).to_string()),
         ("ns",_, "/kromarec/status")=>StatusCode::METHOD_NOT_ALLOWED.into_response(),
-        ("" | "ns", &Method::GET, "/") => json_body(StatusCode::OK, app.discovery.clone()),
+        ("" | "ns", &Method::GET, "/") => {
+            let mut response = json_body(StatusCode::OK, app.discovery.clone());
+            response.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
+            response
+        },
         ("discovery", &Method::GET, "/sections/bulk") => catalogue::sections(request.uri()),
         ("commerce", &Method::GET, "/purchase/v1/hasspentmoney") => {
             json_body(StatusCode::OK, "false")
@@ -441,18 +466,32 @@ async fn run(options: admin::Options) -> admin::Result<()> {
     {
         return Err("unknown KROMAREC_SUBDOMAINS service".into());
     }
+    let profile = get("KROMAREC_DISCOVERY_PROFILE", "minimal");
+    if !matches!(profile.as_str(), "minimal" | "recflare") {
+        return Err("KROMAREC_DISCOVERY_PROFILE must be minimal or recflare".into());
+    }
     let mut aliases = std::collections::BTreeMap::new();
     let mut discovery = serde_json::Map::new();
     for (label, sub) in services.into_iter().chain([("".into(), "ns".into())]) {
-        if matches!(
+        if profile == "minimal" && matches!(
             label.as_str(),
             "DataCollection" | "BugReporting" | "GameLogs"
         ) {
             continue;
         }
         let host = overrides.get(&sub).unwrap_or(&sub).to_ascii_lowercase();
+        if host.len() + 1 + domain.len() > 253 {
+            return Err(format!("DNS name too long for service {sub}").into());
+        }
         if !label.is_empty() {
             discovery.insert(label, json!(format!("{scheme}://{host}.{domain}{suffix}")));
+        }
+        // The reference explicitly allows Moderation to use the API worker.
+        // Leave the API router as the sole owner of that hostname.
+        if sub == "moderation" && host == "api"
+            && overrides.get("api").is_none_or(|v| v.eq_ignore_ascii_case("api"))
+        {
+            continue;
         }
         if aliases.insert(host, sub).is_some() {
             return Err("multiple services resolve to the same subdomain".into());
@@ -501,10 +540,10 @@ async fn run(options: admin::Options) -> admin::Result<()> {
     }
     let mut config: serde_json::Value =
         serde_json::from_str(include_str!("../compat/api-config-v2.json"))?;
-    let www = overrides.get("www").map_or("www", String::as_str);
+    let www = discovery["WWW"].as_str().ok_or("missing WWW origin")?;
     config["PhotonConfig"]["CloudRegion"] = json!(photon.region);
-    config["ShareBaseUrl"] = json!(format!("{scheme}://{www}.{domain}{suffix}/{{0}}"));
-    let ns = overrides.get("ns").map_or("ns", String::as_str);
+    config["ShareBaseUrl"] = json!(format!("{www}/{{0}}"));
+    let ns = overrides.get("ns").map_or("ns", String::as_str).to_ascii_lowercase();
     if matches!(options.cmd.as_str(), "doctor" | "status") {
         return admin::diagnose(
             options.cmd == "doctor",
@@ -525,6 +564,13 @@ async fn run(options: admin::Options) -> admin::Result<()> {
         && !parent.is_dir()
     {
         return Err("KROMAREC_DB parent directory unavailable".into());
+    }
+    let trace_startup = get("KROMAREC_TRACE_STARTUP", "false") == "true";
+    if options.cmd == "check-config" || trace_startup {
+        eprintln!(
+            "discovery {scheme}://{ns}.{domain}{suffix}/ profile={profile} entries={} API={}",
+            discovery.len(), discovery["API"].as_str().ok_or("missing API origin")?
+        );
     }
     if options.cmd == "check-config" {
         println!(
@@ -552,7 +598,7 @@ async fn run(options: admin::Options) -> admin::Result<()> {
         discovery: serde_json::to_vec(&discovery)?.into(),
         assets,
         settings,
-        trace_startup: get("KROMAREC_TRACE_STARTUP", "false") == "true",
+        trace_startup,
         signup: get("KROMAREC_PASSWORD_SIGNUP", "false") == "true",
     });
     let _photon_gate = photon_gate::start(&app, gate)?;

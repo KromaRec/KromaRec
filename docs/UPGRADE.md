@@ -1,6 +1,6 @@
-# Upgrade and rollback to 0.10.8
+# Upgrade and rollback to 0.10.9
 
-From 0.10.7 or 0.10.6 EU, SQLite stays at schema 11. Use steps 1–4 below. Review [network mode](NETWORK.md) before switching. Replace wildcard binds with loopback. Keep the existing environment, database and secrets. For rollback to your previous schema 11 version stop both processes, restore the verified original binary and original protected configuration, keep the current schema 11 database and start KromaRec before Luxon. Database snapshot recovery below is only for an incompatible schema or data loss.
+From 0.10.8, 0.10.7 or 0.10.6 EU, SQLite stays at schema 11. Use steps 1–4 below. Review [network mode](NETWORK.md) before switching. Replace wildcard binds with loopback. Keep the existing environment, database and secrets. For rollback to your previous schema 11 version stop both processes, restore the verified original binary and original protected configuration, keep the current schema 11 database and start KromaRec before Luxon. Database snapshot recovery below is only for an incompatible schema or data loss.
 
 ## From 0.10.5
 

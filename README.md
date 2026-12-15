@@ -23,7 +23,9 @@
 
 <hr>
 
-**0.10.8 Linux build** · [Installation](docs/INSTALL.md) · [Upgrade and rollback](docs/UPGRADE.md) · [Verification](compat/verification-0.10.8.md)
+**0.10.9 Linux build** · [Installation](docs/INSTALL.md) · [Upgrade and rollback](docs/UPGRADE.md) · [Verification](compat/verification-0.10.9.md)
+
+[Discovery protocol](DISCOVERY-PROTOCOL.md) · [RecNet comparison](RECNET-COMPATIBILITY.md)
 
 
 ## Quick start

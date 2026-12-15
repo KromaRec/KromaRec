@@ -1,3 +1,10 @@
+# KromaRec 0.10.9 · 2026-12-14
+
+- Compare discovery with the pinned RecFlare directory through an opt-in recflare profile. Default minimal keeps 33 origins. The three extra names have no active receivers.
+- Validate composed DNS lengths, reject ambiguous Host headers, normalize WWW links and support the documented moderation-to-api override. Discovery requests now receive Cache-Control no-store.
+- Add safe routing diagnostics, independent fixture tests and a managed origin consumer for patch integration. No schema, auth, gate, Luxon, EU default or dependency changes.
+- Native notebook and connection errors remain unresolved. See RECNET-COMPATIBILITY.md.
+
 # KromaRec 0.10.8 · 2026-12-12
 
 - POST /api/gamesight/event on API accepts and discards events, replying with an empty HTTP 200. Bounded streaming discard preserves keep-alive. The local safety limits are 1 MiB and five seconds.
