@@ -73,6 +73,14 @@ with tempfile.TemporaryDirectory() as tmp:
                 RudderStackKey="",UseStatSig=False,StatSigKey="",StatSigEnvironment=0)
             assert call("/api/config/v2")["PhotonConfig"]["CloudRegion"] == "eu"
             assert call("/api/versioncheck/v4?v=20230414")["VersionStatus"] == 0
+            for path in ("/api/gameconfigs/v1/all", "/api/config/v1/amplitude", "/api/config/v2",
+                         "/api/versioncheck/v4", "/api/versioncheck/islandedversions",
+                         "/api/config/v1/backtrace", "/api/config/v1/azurespeech", "/voice/config"):
+                query = "?v=20230414"
+                assert call(path+"/"+query) == call(path+query)
+                call(path+"//",status=404)
+                call(path+"/","POST",status=404)
+                call(path+"/",host="accounts",status=404)
             call(url,"POST",bytes(1024*1024+1),status=413)
             conn.close()
         trace = log.read_text()

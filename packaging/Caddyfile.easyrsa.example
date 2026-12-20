@@ -1,0 +1,7 @@
+# Use the existing Easy-RSA leaf and intermediate bundle and its matching key.
+# Point the paths at files already readable by Caddy. Keep the CA key offline.
+# Include rec.test only if it is covered by the certificate as well.
+*.rec.test {
+	tls /etc/caddy/tls/fullchain.pem /etc/caddy/tls/server.key
+	reverse_proxy 127.0.0.1:8080
+}

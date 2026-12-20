@@ -51,7 +51,7 @@ def request(conn, host, method, path):
         conn.close()
 
 
-def test(binary, caddy, baseline):
+def test(binary, caddy, baseline, profile="minimal"):
     rows = []
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -59,7 +59,8 @@ def test(binary, caddy, baseline):
         while len(ports) < 3:
             ports.add(listen_port())
         backend_port, tls, gate = ports
-        env = {**os.environ, "KROMAREC_BIND": f"127.0.0.1:{backend_port}", "KROMAREC_DOMAIN": "rec.test",
+        env = {k:v for k,v in os.environ.items() if not k.startswith("KROMAREC_")}
+        env = {**env, "KROMAREC_DISCOVERY_PROFILE":profile, "KROMAREC_BIND": f"127.0.0.1:{backend_port}", "KROMAREC_DOMAIN": "rec.test",
                "KROMAREC_SUBDOMAINS": "{}", "KROMAREC_DB": str(work / "test.sqlite3"),
                "KROMAREC_ASSETS": str(ROOT / "assets"), "KROMAREC_JWT_SECRET": secrets.token_hex(32),
                "KROMAREC_PHOTON_REALTIME_APP_ID": "integration-test-app",
@@ -94,8 +95,19 @@ def test(binary, caddy, baseline):
             directory = json.loads(https("ns.rec.test", "GET", "/")[2])
             expected = json.loads((ROOT / "compat/service-hosts.json").read_text())
             assert directory == {k: f"https://{s}.rec.test" for k,s in expected.items()
-                                 if k not in {"BugReporting", "GameLogs", "DataCollection"}}
-            assert len(directory) == 33
+                                 if profile=="recflare" or k not in {"BugReporting", "GameLogs", "DataCollection"}}
+            assert len(directory) == (36 if profile=="recflare" else 33)
+            for method, path in (("GET", "/api/gameconfigs/v1/all/"),
+                                 ("GET", "/api/config/v1/amplitude/"),
+                                 ("POST", "/api/gamesight/event")):
+                direct_result = direct("api.rec.test",method,path)
+                assert https("api.rec.test",method,path) == direct_result
+                if not baseline:
+                    assert direct_result[0] == 200
+            if profile=="recflare":
+                for label in ("BugReporting","GameLogs","DataCollection"):
+                    host = expected[label]+".rec.test"
+                    assert https(host, "POST", "/data/event")[0] == 404
             for label, url in sorted(directory.items()):
                 host = url.removeprefix("https://")
                 svc = expected[label]
@@ -115,7 +127,7 @@ def test(binary, caddy, baseline):
                         assert r[0] == (401 if svc == "match" else 404), host
                 assert https(host, "GET", "/__kromarec_missing__")[0] in (401, 404), host
                 probe = PROBES.get(svc)
-                result = "No non-root route in pinned inventory" if not probe else ""
+                result = "No additional probe" if not probe else ""
                 if probe:
                     method, path, status = probe
                     a, b = direct(host, method, path), https(host, method, path)
@@ -153,5 +165,6 @@ if __name__ == "__main__":
     parser.add_argument("binary", type=Path)
     parser.add_argument("--caddy", default="caddy")
     parser.add_argument("--baseline", action="store_true", help="record earlier release responses without enforcing new statuses")
+    parser.add_argument("--profile",choices=["minimal","recflare"],default=os.environ.get("KROMAREC_DISCOVERY_PROFILE","minimal"))
     args = parser.parse_args()
-    print(json.dumps(test(args.binary.resolve(), args.caddy, args.baseline), indent=2))
+    print(json.dumps(test(args.binary.resolve(), args.caddy, args.baseline, args.profile), indent=2))

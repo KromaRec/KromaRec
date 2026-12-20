@@ -1,3 +1,11 @@
+# KromaRec 0.11.0 · 2026-12-20
+
+- Accept a shared custom API and Moderation DNS label, including mixed case. Continue rejecting unrelated collisions. Warn about directory settings outside the Patch 0.7.6 origin contract.
+- Accept one trailing slash on the existing RecFlare config routes. Preserve host, method, query handling and telemetry policy.
+- Parse bounded multipart LoginLock fields and reject malformed or ambiguous session submissions before applying a logout. Preserve bodyless calls, stale lock checks and Orientation state.
+- Add a 36-host proxy test, seven-profile managed reader check, Easy-RSA Caddy example and OpenRC config prerequisite. Preserve schema 11, existing secrets, EU, gate and Luxon 1.5.
+- Native TLS and Windows gameplay remain unresolved. See ROOT-CAUSE-ANALYSIS.md and compat/verification-0.11.0.md.
+
 # KromaRec 0.10.9 · 2026-12-14
 
 - Compare discovery with the pinned RecFlare directory through an opt-in recflare profile. Default minimal keeps 33 origins. The three extra names have no active receivers.

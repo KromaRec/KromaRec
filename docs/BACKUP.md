@@ -1,6 +1,6 @@
 # Verified recovery bundle
 
-For the manual Alpine deployment run as the database owner from the original installation directory. Set NEW to the absolute path of the staged, checksum-verified 0.10.6 directory. Confirm KROMAREC_DB resolves to your existing database and no stale exports override the file. For OpenRC use /var/lib/kromarec as working directory and /etc/kromarec/server.env as cfg. Use the actual installed executable path. Preserve Caddy, OpenRC, assets and Luxon configuration separately. Avoid copying a live SQLite file directly.
+For the manual Alpine deployment run as the database owner from the original installation directory. Set NEW to the absolute path of the staged, checksum-verified 0.11.0 directory. Confirm KROMAREC_DB resolves to your existing database and no stale exports override the file. For OpenRC use /var/lib/kromarec as working directory and /etc/kromarec/server.env as cfg. Use the actual installed executable path. Preserve Caddy, OpenRC, assets and Luxon configuration separately. Avoid copying a live SQLite file directly.
 
 ```sh
 cfg=/home/server/KromaRec/server.env

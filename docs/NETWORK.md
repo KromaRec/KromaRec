@@ -1,4 +1,4 @@
-# Networking in 0.10.9
+# Networking in 0.11.0
 
 ## Direct HTTP and WS for isolated tests
 
@@ -54,7 +54,7 @@ server's own IP. Never forward port 8080 or expose the gate. Use private DNS
 for ns.rec.test and the 33 origins. From the test PC check
 `curl.exe --noproxy "*" http://ns.rec.test:8080/`. On loopback omit KROMAREC_HTTP_CLIENT.
 
-Patch 0.7.0 ships with HTTPS by default. For this isolated test only set
+Patch 0.7.6 ships with HTTPS by default. For this isolated test only set
 `RecNet NameServer Host = http://ns.rec.test:8080` and `Allow Local HTTP = true` under [Server].
 Keep Disable Telemetry enabled. Use the normal authorized startup sequence.
 Set KROMAREC_TRACE_STARTUP=true temporarily on the backend to record fixed
@@ -72,6 +72,8 @@ Exactly one https value is required. Forwarded host and client IP assertions nev
 routing, identity or permissions. Do not share the machine with untrusted local processes.
 Existing loopback configs without a mode still advertise HTTPS and accept absent protocol
 headers for old direct probes. Select strict https-proxy explicitly before publishing.
+
+For existing Easy-RSA deployments see [the Caddy example](../packaging/Caddyfile.easyrsa.example). Match the current leaf chain and key paths. Keep Caddy's existing trust model. Ensure ns and every advertised service resolve on the client and are covered by the certificate. For the full profile this includes all 36 labels. See the [native limitation](../ROOT-CAUSE-ANALYSIS.md).
 
 Choose one proxy. Caddy is optional. For Caddy internal TLS see TROUBLESHOOTING.md.
 For a public domain use a trusted certificate covering every hostname.

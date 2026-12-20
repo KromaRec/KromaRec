@@ -92,7 +92,12 @@ fn public_by_id(db: &Connection, id: i64) -> rusqlite::Result<Value> {
     Ok(dto(id, format!("Player{id}"), 0, created))
 }
 
-async fn bulk_body(request: Request<Body>) -> Result<Vec<(String, String)>, StatusCode> {
+// Shared 8 KiB limit for both form encodings. Presence locks must never
+// be treated as absent just because the sender used multipart.
+pub(crate) async fn form_or_multipart(
+    request: Request<Body>,
+    wanted: &str,
+) -> Result<Vec<(String, String)>, StatusCode> {
     let mime = request
         .headers()
         .get(header::CONTENT_TYPE)
@@ -113,10 +118,14 @@ async fn bulk_body(request: Request<Body>) -> Result<Vec<(String, String)>, Stat
         .await
         .map_err(|_| StatusCode::BAD_REQUEST)?
     {
-        if part.name() == Some("id") && part.file_name().is_none() {
+        if part.name().is_some_and(|key| key.eq_ignore_ascii_case(wanted)) {
+            if part.file_name().is_some() {
+                return Err(StatusCode::BAD_REQUEST);
+            }
             result.push((
-                "id".to_owned(),
-                part.text().await.map_err(|_| StatusCode::BAD_REQUEST)?,
+                wanted.to_owned(),
+                String::from_utf8(part.bytes().await.map_err(|_| StatusCode::BAD_REQUEST)?.to_vec())
+                    .map_err(|_| StatusCode::BAD_REQUEST)?,
             ));
         }
     }
@@ -128,7 +137,7 @@ async fn bulk(store: &Store, request: Request<Body>, method: Method) -> Response
         .into_owned()
         .collect();
     if method == Method::POST && request.body().size_hint().exact() != Some(0) {
-        match bulk_body(request).await {
+        match form_or_multipart(request, "id").await {
             Ok(body) => fields.extend(body),
             Err(status) => return status.into_response(),
         }

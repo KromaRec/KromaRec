@@ -488,14 +488,22 @@ async fn run(options: admin::Options) -> admin::Result<()> {
         }
         // The reference explicitly allows Moderation to use the API worker.
         // Leave the API router as the sole owner of that hostname.
-        if sub == "moderation" && host == "api"
-            && overrides.get("api").is_none_or(|v| v.eq_ignore_ascii_case("api"))
+        if sub == "moderation"
+            && overrides.get("api").map_or("api", String::as_str).eq_ignore_ascii_case(&host)
         {
             continue;
         }
         if aliases.insert(host, sub).is_some() {
             return Err("multiple services resolve to the same subdomain".into());
         }
+    }
+    // Keep older deployments usable, but identify origin sets that cannot
+    // pass Patch 0.7.6 ServiceDirectory.ReadBytes before any login attempt.
+    if !domain.contains('.') || aliases.keys().any(|label| label.contains('.')) {
+        eprintln!("warning: Patch 0.7.6 requires a multi-label domain and single-label service aliases");
+    }
+    if scheme == "http" && !domain.ends_with(".test") {
+        eprintln!("warning: Patch 0.7.6 requires a .test suffix for local HTTP service origins");
     }
     let cap = get("KROMAREC_MAX_CONNECTIONS", "128")
         .parse::<usize>()

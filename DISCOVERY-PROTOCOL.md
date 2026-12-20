@@ -1,6 +1,6 @@
-# RecNet discovery contract for KromaRec-Patch 0.7.1
+# RecNet discovery contract for KromaRec-Patch 0.7.6
 
-Target client 20230414. This is a proposed integration contract tested against the available 0.7.0 managed URI validator. Native acceptance is pending.
+Target client 20230414. Tested against the 0.7.6 managed ServiceDirectory and Origin classes. Native acceptance is pending.
 
 ## Wire contract
 
@@ -13,7 +13,7 @@ Target client 20230414. This is a proposed integration contract tested against t
 
 ## Startup examples
 
-For the isolated LAN use this Patch 0.7.0 configuration contract. Confirm the same keys in 0.7.1 before use.
+For the isolated LAN use this Patch 0.7.6 configuration contract with disposable accounts only.
 
 ```ini
 [Server]
@@ -42,7 +42,7 @@ Resolve each relative path against the validated API origin, e.g. http://api.rec
 | GET | /api/config/v2 | 200 JSON, PhotonConfig.CloudRegion and ShareBaseUrl |
 | GET | /api/versioncheck/v4?v=20230414 | 200 JSON, VersionStatus 0 |
 
-Notifications is an HTTP(S) origin. Use POST /hub/v1/negotiate and upgrade /hub/v1 to WS(S) with authentication. Matchmaking supplies /player/connection-info with a valid bearer. The patched Luxon gate requires the signed ticket in Photon custom authentication and an authorized room reservation. The 0.7.0 Photon settings patch alone does not demonstrate ticket transmission. Keep gate and platform checks intact.
+Notifications is an HTTP(S) origin. Use POST /hub/v1/negotiate and upgrade /hub/v1 to WS(S) with authentication. Matchmaking supplies /player/connection-info with a valid bearer. The patched Luxon gate requires the signed ticket in Photon custom authentication and an authorized room reservation. A successful managed configuration test alone does not demonstrate ticket transmission. Keep gate and platform checks intact.
 
 ## Native comparison
 

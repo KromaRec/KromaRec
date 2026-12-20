@@ -6,6 +6,10 @@ Choose [direct local HTTP or external HTTPS](NETWORK.md) before starting. The Op
 
 For manual use follow [CONFIGURATION](../CONFIGURATION.md) then run `./bin/kromarec`. The current directory must be the one used for relative settings. Run a single backend instance.
 
+## Existing Easy-RSA and Caddy
+
+Keep the existing PKI. Compare packaging/Caddyfile.easyrsa.example with your current virtual host. Do not copy tls internal over an Easy-RSA site. Validate the existing file with `doas caddy validate --config /etc/caddy/Caddyfile` before an intentional change. No Caddy restart is needed for an unchanged upstream. The gate stays on 127.0.0.1:8081. For a trusted workstation run `python3 tools/https_preflight.py https://ns.rec.test --match-url https://match.rec.test` with the existing trust store. The optional --ca flag takes only a trusted public CA certificate. See [verification](../compat/verification-0.11.0.md) for all test commands.
+
 ## Alpine and OpenRC
 
 On a new host with OpenRC, doas and openssl, run from the extracted directory.

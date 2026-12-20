@@ -91,7 +91,7 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
                 env["KROMAREC_PHOTON_GATE_ADDR"] = f"127.0.0.1:{gate.getsockname()[1]}"
             env["KROMAREC_PHOTON_GATE_KEY"] = secrets.token_hex(32)
 
-        def request(service, path, method="GET", token=None, fields=None, expected=200, json_body=None):
+        def request(service, path, method="GET", token=None, fields=None, expected=200, json_body=None, raw=None):
             headers = {"Host": f"{service}.rec.test"}
             if token:
                 headers["Authorization"] = f"Bearer {token}"
@@ -102,6 +102,8 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
             if json_body is not None:
                 headers["Content-Type"] = "application/json"
                 body = json.dumps(json_body)
+            if raw is not None:
+                headers["Content-Type"], body = raw
             conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
             try:
                 conn.request(method, path, body, headers)
@@ -304,6 +306,23 @@ def run(binary, baseline, baseline_schema=7, luxon_port=None, secure_luxon=None,
             assert request("match","/player/exclusivelogin","POST",a,{"LoginLock":"exclusive"}) == {"errorCode":0}
             request("match","/player/verifylock","POST",a,{"LoginLock":a_id},expected=409)
             request("match","/player/verifylock","POST",a,{"LoginLock":"exclusive"})
+            def lock_form(value):
+                return ("multipart/form-data; boundary=krlock",
+                        '--krlock\r\nContent-Disposition: form-data; name="LoginLock"\r\n\r\n'
+                        + value + '\r\n--krlock--\r\n')
+            request("match","/player/logout","POST",a,raw=lock_form("superseded"))
+            request("match","/player/verifylock","POST",a,{"LoginLock":"exclusive"})
+            request("match","/player/login","POST",a,raw=lock_form("replacement"))
+            request("match","/player/verifylock","POST",a,raw=lock_form("replacement"))
+            request("match","/player/verifylock","POST",a,{"LoginLock":"exclusive"},expected=409)
+            request("match","/player/logout","POST",a,raw=(lock_form("")[0],"truncated"),expected=400)
+            request("match","/player/logout","POST",a,{"LoginLock":"x"*129},expected=400)
+            request("match","/player/logout","POST",a,{"LoginLock":"old","loginlock":"other"},expected=400)
+            request("match","/player/logout","POST",a,{"LoginLock":"x"*8200},expected=413)
+            request("match","/player/logout","POST",a,json_body={"LoginLock":"old"},expected=415)
+            request("match","/player/verifylock","POST",a,{"LoginLock":"replacement"})
+            assert request("match","/player/heartbeat","POST",a,raw=lock_form("replacement"))["roomInstance"]["roomInstanceId"] == iid
+            request("match","/player/exclusivelogin","POST",a,{"LoginLock":"exclusive"})
             before_stale_logout = request("match", "/player/connection-info", token=a)["value"]["photonAuthToken"]
             request("match","/player/logout","POST",a,{"LoginLock":a_id})
             request("match","/player/verifylock","POST",a,{"LoginLock":"exclusive"})

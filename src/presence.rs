@@ -1,6 +1,6 @@
 use crate::{accounts, json_body, not_found, settings::Store};
 use axum::{
-    body::Body,
+    body::{Body, HttpBody},
     http::{Method, Request, StatusCode},
     response::{IntoResponse, Response},
 };
@@ -36,13 +36,23 @@ pub async fn serve(
         }
         .into_response();
     };
-    let lock = accounts::form(request).await.ok().and_then(|fields| {
-        fields
-            .into_iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case("LoginLock"))
-            .map(|(_, value)| value)
-            .filter(|value| !value.is_empty() && value.len() <= 128)
-    });
+    // A genuine empty request is valid. Do not turn malformed, truncated
+    // or ambiguous forms into an unconditional logout of a newer session.
+    let mut lock = None;
+    if request.body().size_hint().exact() != Some(0) {
+        let fields = match accounts::form_or_multipart(request, "LoginLock").await {
+            Ok(fields) => fields,
+            Err(status) => return status.into_response(),
+        };
+        for (key, value) in fields {
+            if key.eq_ignore_ascii_case("LoginLock") {
+                if lock.is_some() || value.is_empty() || value.len() > 128 {
+                    return StatusCode::BAD_REQUEST.into_response();
+                }
+                lock = Some(value);
+            }
+        }
+    }
     let id = identity.id;
     let logout = route == "logout";
     let push_region = region.to_owned();

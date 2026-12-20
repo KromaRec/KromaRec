@@ -23,14 +23,16 @@
 
 <hr>
 
-**0.10.9 Linux build** · [Installation](docs/INSTALL.md) · [Upgrade and rollback](docs/UPGRADE.md) · [Verification](compat/verification-0.10.9.md)
+**0.11.0 Linux build** · [Installation](docs/INSTALL.md) · [Upgrade and rollback](docs/UPGRADE.md) · [Verification](compat/verification-0.11.0.md)
 
-[Discovery protocol](DISCOVERY-PROTOCOL.md) · [RecNet comparison](RECNET-COMPATIBILITY.md)
+[Discovery protocol](DISCOVERY-PROTOCOL.md) · [RecNet comparison](COMPATIBILITY.md)
 
+
+[Native TLS analysis](ROOT-CAUSE-ANALYSIS.md) · [Measured resources](PERFORMANCE.md) · [Changed files](MODIFIED-FILES.txt)
 
 ## Quick start
 
-Verify the extracted package with `sha256sum -c SHA256SUMS`. For a fresh system, prepare a private [configuration](CONFIGURATION.md). Existing hosts must [back up before schema 11](docs/UPGRADE.md). Run from the installation directory.
+Verify the extracted package with `sha256sum -c SHA256SUMS`. For a fresh system, prepare a private [configuration](CONFIGURATION.md). Existing hosts must [back up before upgrading](docs/UPGRADE.md). Run from the installation directory.
 
 ```sh
 ./bin/kromarec check-config
@@ -39,7 +41,7 @@ Verify the extracted package with `sha256sum -c SHA256SUMS`. For a fresh system,
 
 From a second terminal use `./bin/kromarec status` and `./bin/kromarec doctor`. The executable discovers server.env directly. The included Luxon build requires glibc. For Alpine see [multiplayer setup](compat/multiplayer.md).
 
-[HTTP development and HTTPS proxies](docs/NETWORK.md) · [Administration](ADMINISTRATION.md) · [LAN and TLS](TROUBLESHOOTING.md) · [Measurements](PERFORMANCE.md) · [Hosts](compat/service-hosts-0.10.6.md) · [API coverage](compat/api-coverage-0.10.6.md) · [Development handoff](DEVELOPMENT-HANDOFF.md)
+[HTTP development and HTTPS proxies](docs/NETWORK.md) · [Administration](ADMINISTRATION.md) · [LAN and TLS](TROUBLESHOOTING.md) · [Measurements](PERFORMANCE.md) · [Hosts](COMPATIBILITY.md) · [API coverage](compat/routes-0.11.0.md) · [Development handoff](DEVELOPMENT-HANDOFF.md)
 
 <h3 align="center">About KromaRec</h3>
 
@@ -71,12 +73,12 @@ From a second terminal use `./bin/kromarec status` and `./bin/kromarec doctor`. 
 
 | Benchmark | Memory Usage |
 |:---|---:|
-| Backend idle | 4052 KiB |
-| Backend after HTTP activity | 6644 KiB |
-| Backend + Luxon (2 synthetic peers) | 7996 KiB |
+| Backend idle | 4060 KiB |
+| Backend after HTTP activity | 6664 KiB |
+| Backend + Luxon (2 synthetic peers) | 7980 KiB |
 
 <sub>
-  Linux RSS snapshots from the 0.10.6 musl HTTP and synthetic Photon workloads.
+  Linux RSS snapshots from the 0.11.0 musl HTTP and synthetic Photon workloads.
   Actual resource usage may vary depending on workload and connected players.
 </sub>
 

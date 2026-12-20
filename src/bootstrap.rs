@@ -33,8 +33,23 @@ pub async fn gamesight(mut body: axum::body::Body) -> StatusCode {
         .unwrap_or(StatusCode::REQUEST_TIMEOUT)
 }
 
+// RecFlare configRoutes is non-strict. Only normalize that router's
+// terminal slash, without redirects or global path rewriting.
+fn config_path<'a>(service: &str, path: &'a str) -> &'a str {
+    if service == "api"
+        && (path.starts_with("/api/config/")
+            || path.starts_with("/api/gameconfigs/")
+            || path.starts_with("/api/versioncheck/")
+            || matches!(path, "/voice/config/" | "/statsigUserProperties/"))
+    {
+        path.strip_suffix('/').unwrap_or(path)
+    } else {
+        path
+    }
+}
+
 pub fn serve(app: &crate::App, service: &str, method: &Method, uri: &Uri) -> Response {
-    let path = uri.path();
+    let path = config_path(service, uri.path());
     let body = match (service, method, path) {
         ("accounts", &Method::GET, "/emojiConfig/whitelistedEmojis") => {
             include_str!("../compat/whitelisted-emojis.json")
@@ -76,7 +91,7 @@ pub fn serve(app: &crate::App, service: &str, method: &Method, uri: &Uri) -> Res
 
 /// Trace only fixed route labels. Never include an arbitrary URL, ID or query.
 pub fn trace_label(service: &str, path: &str) -> (&'static str, &'static str) {
-    match (service, path) {
+    match (service, config_path(service, path)) {
         ("discovery", "/") => ("discovery", "health"),
         ("" | "ns", "/") => ("ns", "discovery"),
         ("api", "/api/versioncheck/v4" | "/api/versioncheck/islandedversions") => {

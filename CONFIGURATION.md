@@ -1,4 +1,4 @@
-# Configuration in 0.10.9
+# Configuration in 0.11.0
 
 Start with `kromarec` or `kromarec start`. One file is read. An explicit `--config FILE` wins and must exist. Otherwise the first existing file wins in this order.
 
@@ -15,7 +15,7 @@ Use a regular UTF-8 file of at most 64 KiB. Accepts blank lines, CRLF, whole-lin
 | Setting | Default and use |
 |---|---|
 | KROMAREC_DOMAIN | rec.test, DNS suffix without scheme or port |
-| KROMAREC_SUBDOMAINS | Optional single-quoted JSON, e.g. '{"discovery":"browse"}'. Keys are existing subdomains. Renamed hosts require updated DNS and certificates. |
+| KROMAREC_SUBDOMAINS | Optional single-quoted JSON, e.g. '{"discovery":"browse"}'. Keys are existing subdomains. Existing DNS and certificates must cover aliases. Patch 0.7.6 requires one label per alias and a multi-label domain. Only Moderation may share the effective API alias. |
 | KROMAREC_HTTPS_PORT | 443. Set the actual external HTTPS port to advertise a non-default port in all service and ShareBaseUrl links. Ignored for local HTTP. |
 | KROMAREC_NETWORK_MODE | local-http or https-proxy. See [Networking](docs/NETWORK.md) for legacy defaults and trust rules. |
 | KROMAREC_DISCOVERY_PROFILE | minimal (33, default) or recflare (36, controlled comparison). See [protocol](DISCOVERY-PROTOCOL.md). |
@@ -65,7 +65,7 @@ For a new system installation use the installed example and the same two-secret 
 ## Photon defaults for this and all future releases
 
 Keep Europe (`eu`) as the permanent default. Use `KROMAREC_PHOTON_REGION=eu`,
-Luxon 1.5 `Regions: [eu]` and KromaRec-Patch 0.7.0 `Region = eu` together.
+Luxon 1.5 `Regions: [eu]` and KromaRec-Patch 0.7.6 `Region = eu` together.
 The local client uses `NameServerHost = 192.168.1.219` and `NameServerPort = 5058`.
 For a different LAN address, edit all three Luxon `external_address` entries
 (UDP 5058, 5055, 5056) and the client host. Keep Photon Gate on 127.0.0.1:8081.

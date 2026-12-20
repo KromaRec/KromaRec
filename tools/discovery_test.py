@@ -36,6 +36,14 @@ with tempfile.TemporaryDirectory() as d:
     invalid(b"too long", KROMAREC_DOMAIN=".".join(["a"*52]*4),
             KROMAREC_SUBDOMAINS=json.dumps({"api":"b"*43}))
     invalid(b"same subdomain",KROMAREC_SUBDOMAINS='{"api":"auth"}')
+    for settings, phrase in [
+        ({"KROMAREC_DOMAIN":"intranet"},b"multi-label domain"),
+        ({"KROMAREC_SUBDOMAINS":'{"api":"east.api"}'},b"single-label service"),
+        ({"KROMAREC_NETWORK_MODE":"local-http"},b".test suffix"),
+    ]:
+        result = subprocess.run([binary, "check-config"], env=dict(base,**settings),
+                                capture_output=True, cwd=d, timeout=4, check=True)
+        assert phrase in result.stderr and base["KROMAREC_JWT_SECRET"].encode() not in result.stderr
     assert not (work/"temp.db").exists()
 
     for profile,mode,external,aliases in [
@@ -43,7 +51,9 @@ with tempfile.TemporaryDirectory() as d:
         ("minimal","https-proxy",8443,{}),
         ("minimal","local-http",443,{}),
         ("recflare","local-http",443,{}),
-        ("recflare","https-proxy",443,{"moderation":"api","www":"WEB","ns":"start"})
+        ("recflare","https-proxy",443,{"moderation":"api","www":"WEB","ns":"start"}),
+        ("recflare","https-proxy",9443,{"api":"Bridge","moderation":"bridge"}),
+        ("minimal","local-http",443,{"api":"edge","moderation":"EDGE"})
     ]:
         port = listen_port()
         local = mode == "local-http"
@@ -103,7 +113,10 @@ with tempfile.TemporaryDirectory() as d:
             for key in disabled:
                 sub=urlsplit(fixture[key]).hostname.split(".")[0]
                 request(sub+"."+hostname,"POST","/data/event",404)
-            assert request("api."+hostname,path="/api/config/v2")["ShareBaseUrl"]==data["WWW"]+"/{0}"
+            assert request(aliases.get("api","api").lower()+"."+hostname,path="/api/config/v2")["ShareBaseUrl"]==data["WWW"]+"/{0}"
+            if "moderation" in aliases:
+                assert data["Moderation"] == data["API"]
+                assert request(aliases.get("api","api").lower()+"."+hostname,path="/voice/config") == {}
             if len(sys.argv)>2:
                 target=Path(sys.argv[2])
                 target.mkdir(exist_ok=True)

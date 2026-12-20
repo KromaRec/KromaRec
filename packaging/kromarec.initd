@@ -2,6 +2,7 @@
 
 description="KromaRec HTTP backend"
 command="/usr/local/bin/kromarec"
+required_files="/etc/kromarec/server.env"
 command_args="start --config /etc/kromarec/server.env"
 command_user="kromarec:kromarec"
 supervisor="supervise-daemon"
@@ -16,6 +17,6 @@ depend() {
 }
 
 start_pre() {
-    checkpath --directory --owner kromarec:kromarec --mode 0750 /var/lib/kromarec /var/log/kromarec
+    checkpath --directory --owner kromarec:kromarec --mode 0750 /var/lib/kromarec /var/log/kromarec || return 1
     checkpath --file --owner kromarec:kromarec --mode 0640 "$error_log"
 }

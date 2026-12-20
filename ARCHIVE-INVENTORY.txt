@@ -9,6 +9,7 @@ CHANGELOG-0.7.md
 CHANGELOG-0.8.md
 CHANGELOG-0.9.md
 CHANGELOG.md
+COMPATIBILITY.md
 CONFIGURATION.md
 Cargo.lock
 Cargo.toml
@@ -19,6 +20,7 @@ MODIFIED-FILES.txt
 PERFORMANCE.md
 README.md
 RECNET-COMPATIBILITY.md
+ROOT-CAUSE-ANALYSIS.md
 SHA256SUMS
 TROUBLESHOOTING.md
 assets/config/1b057e6e-979d-4f30-8856-a386f77c90da
@@ -50,6 +52,8 @@ compat/routes-0.10.5.json
 compat/routes-0.10.5.md
 compat/routes-0.10.6.json
 compat/routes-0.10.6.md
+compat/routes-0.11.0.json
+compat/routes-0.11.0.md
 compat/service-hosts-0.10.4.md
 compat/service-hosts-0.10.5.md
 compat/service-hosts-0.10.6.md
@@ -62,6 +66,7 @@ compat/verification-0.10.7.md
 compat/verification-0.10.8.md
 compat/verification-0.10.9.md
 compat/verification-0.10.md
+compat/verification-0.11.0.md
 compat/verification-0.4.md
 compat/verification-0.5.md
 compat/verification-0.6.md
@@ -90,6 +95,7 @@ migrations/008.sql
 migrations/009.sql
 migrations/010.sql
 migrations/011.sql
+packaging/Caddyfile.easyrsa.example
 packaging/Caddyfile.example
 packaging/client/KromaRecPhotonTicket.cs
 packaging/client/LICENSE
@@ -132,6 +138,7 @@ src/sessions.rs
 src/settings.rs
 src/social.rs
 tools/DiscoveryConsumer.cs
+tools/PatchDirectoryCheck.cs
 tools/admin_test.py
 tools/bench.py
 tools/catalogue_checks.py
